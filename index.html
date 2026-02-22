@@ -6,91 +6,92 @@
 <title>WW2 Situation Monitor — Global Theater Intelligence</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg-primary:#0a0d10;
-  --bg-secondary:#0f1318;
-  --bg-tertiary:#141a1f;
-  --bg-card:#111920;
-  --border:#1e2a32;
-  --border-light:#2a3a44;
-  --amber:#d4a844;
-  --amber-dim:#a07830;
-  --amber-glow:#d4a84433;
-  --red:#c0392b;
-  --red-dim:#8b2020;
-  --green-mil:#4a7a3d;
-  --green-dim:#2d4a26;
-  --blue-intel:#3a7bd5;
-  --teal:#2d8a7e;
-  --purple:#7b5ea7;
-  --text-primary:#d4ccb8;
-  --text-secondary:#8a9aa4;
-  --text-dim:#556672;
-  --text-bright:#e8e0d0;
-  --scanline:rgba(212,168,68,0.03);
+  --bg-primary:#08090c;
+  --bg-secondary:#0d0f14;
+  --bg-tertiary:#121620;
+  --bg-card:#10131a;
+  --bg-glass:rgba(14,17,24,0.75);
+  --border:#1a1f2e;
+  --border-light:#252d40;
+  --border-hover:#3a4560;
+  --accent:#c9a84c;
+  --accent-dim:#8a7035;
+  --accent-glow:rgba(201,168,76,0.15);
+  --accent-bright:#e0c060;
+  --red:#d94040;
+  --red-dim:#6b2020;
+  --red-glow:rgba(217,64,64,0.12);
+  --green:#3d9960;
+  --green-dim:#1e4d30;
+  --green-glow:rgba(61,153,96,0.12);
+  --blue:#4b8df0;
+  --teal:#36a89a;
+  --purple:#8b6cc0;
+  --text-primary:#cdd4de;
+  --text-secondary:#7a8694;
+  --text-dim:#4a5568;
+  --text-bright:#e8ecf2;
+  --radius-sm:6px;
+  --radius-md:10px;
+  --radius-lg:14px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.3),0 1px 2px rgba(0,0,0,0.2);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.35),0 2px 4px rgba(0,0,0,0.2);
+  --shadow-lg:0 12px 40px rgba(0,0,0,0.45),0 4px 12px rgba(0,0,0,0.3);
 }
-html,body{height:100%;overflow:hidden;background:var(--bg-primary);color:var(--text-primary);font-family:'Source Sans 3',sans-serif}
-
-/* CRT / ops-center effects */
-body::before{
-  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
-  background:repeating-linear-gradient(0deg,transparent,transparent 2px,var(--scanline) 2px,var(--scanline) 4px);
-  pointer-events:none;z-index:10000;
-}
-body::after{
-  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
-  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,0.4) 100%);
-  pointer-events:none;z-index:10000;
-}
+html,body{height:100%;overflow:hidden;background:var(--bg-primary);color:var(--text-primary);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 
 /* Layout */
 .app{display:flex;flex-direction:column;height:100vh;width:100vw}
 
 /* Header */
 .header{
-  height:48px;min-height:48px;display:flex;align-items:center;
-  padding:0 16px;gap:12px;
-  background:linear-gradient(180deg,#141c22 0%,#0f1318 100%);
+  height:52px;min-height:52px;display:flex;align-items:center;
+  padding:0 20px;gap:14px;
+  background:var(--bg-glass);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border-bottom:1px solid var(--border);
   position:relative;z-index:100;
 }
 .header::after{
-  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);
+  content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent 5%,var(--accent-dim) 50%,transparent 95%);
+  opacity:0.5;
 }
 .logo{
-  width:28px;height:28px;border:2px solid var(--amber);border-radius:2px;
+  width:30px;height:30px;border:1.5px solid var(--accent);border-radius:var(--radius-sm);
   display:flex;align-items:center;justify-content:center;
-  font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--amber);
-  background:var(--amber-glow);position:relative;
+  font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--accent);
+  background:var(--accent-glow);position:relative;
 }
-.logo::before{content:'';position:absolute;inset:-1px;border:1px solid var(--amber-dim);border-radius:3px}
+.logo::before{display:none}
 .header-title{
-  font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;
-  color:var(--amber);text-transform:uppercase;
-  text-shadow:0 0 20px var(--amber-glow);
+  font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:3px;
+  color:var(--accent);text-transform:uppercase;
 }
 .header-subtitle{
-  font-family:'Share Tech Mono',monospace;font-size:10px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:400;
   color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;
-  margin-left:4px;
+  margin-left:4px;opacity:0.7;
 }
 .header-right{margin-left:auto;display:flex;align-items:center;gap:16px}
 .header-clock{
-  font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--amber);
-  letter-spacing:1px;
+  font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;color:var(--accent);
+  letter-spacing:0.5px;
 }
 .classification{
-  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;
-  color:var(--red);border:1px solid var(--red-dim);padding:2px 8px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:2px;
+  color:var(--red);border:1px solid var(--red-dim);padding:3px 10px;
+  border-radius:var(--radius-sm);
   text-transform:uppercase;animation:blink-slow 3s ease-in-out infinite;
+  background:var(--red-glow);
 }
 @keyframes blink-slow{0%,100%{opacity:1}50%{opacity:0.5}}
 
-.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green-mil);animation:pulse-dot 2s ease-in-out infinite;box-shadow:0 0 6px var(--green-mil)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse-dot 2s ease-in-out infinite;box-shadow:0 0 8px rgba(61,153,96,0.5)}
 @keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
 
 /* Main layout */
@@ -98,89 +99,92 @@ body::after{
 
 /* Left panel - Event Feed */
 .panel-left{
-  width:360px;min-width:360px;display:flex;flex-direction:column;
+  width:370px;min-width:370px;display:flex;flex-direction:column;
   border-right:1px solid var(--border);background:var(--bg-secondary);
 }
 .panel-header{
-  padding:10px 14px;border-bottom:1px solid var(--border);
-  display:flex;align-items:center;gap:8px;
-  background:linear-gradient(180deg,var(--bg-tertiary),var(--bg-secondary));
+  padding:14px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  background:var(--bg-glass);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
 }
 .panel-header h2{
-  font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px;
+  font-family:'Inter',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.5px;
   color:var(--text-secondary);text-transform:uppercase;
 }
 .panel-header .count{
-  font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--amber);
-  background:var(--amber-glow);padding:1px 6px;border-radius:2px;
-  border:1px solid var(--amber-dim);
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--accent);
+  background:var(--accent-glow);padding:3px 8px;border-radius:20px;
+  border:1px solid rgba(201,168,76,0.2);
 }
 
 /* Region tabs */
 .region-tabs{
-  display:flex;padding:6px 10px;gap:4px;
+  display:flex;padding:8px 12px;gap:5px;
   border-bottom:1px solid var(--border);overflow-x:auto;
   background:var(--bg-primary);
 }
 .region-tabs::-webkit-scrollbar{height:0}
 .region-tab{
-  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;
-  padding:4px 8px;border:1px solid var(--border);border-radius:2px;
+  font-family:'Inter',sans-serif;font-size:10px;font-weight:500;letter-spacing:0.5px;
+  padding:5px 10px;border:1px solid transparent;border-radius:20px;
   background:transparent;color:var(--text-dim);cursor:pointer;
-  white-space:nowrap;transition:all 0.2s;text-transform:uppercase;
+  white-space:nowrap;transition:all 0.25s ease;text-transform:uppercase;
 }
-.region-tab:hover{border-color:var(--amber-dim);color:var(--text-secondary)}
-.region-tab.active{border-color:var(--amber);color:var(--amber);background:var(--amber-glow)}
+.region-tab:hover{color:var(--text-secondary);background:var(--bg-tertiary)}
+.region-tab.active{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
 
 /* Event feed */
-.event-feed{flex:1;overflow-y:auto;padding:8px}
-.event-feed::-webkit-scrollbar{width:4px}
-.event-feed::-webkit-scrollbar-track{background:var(--bg-primary)}
-.event-feed::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:2px}
+.event-feed{flex:1;overflow-y:auto;padding:10px}
+.event-feed::-webkit-scrollbar{width:3px}
+.event-feed::-webkit-scrollbar-track{background:transparent}
+.event-feed::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:10px}
 
 .event-card{
-  padding:10px 12px;margin-bottom:6px;
-  background:var(--bg-card);border:1px solid var(--border);border-radius:3px;
-  cursor:pointer;transition:all 0.2s;position:relative;
-  animation:card-in 0.4s ease-out;
+  padding:12px 14px;margin-bottom:8px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);
+  cursor:pointer;transition:all 0.25s ease;position:relative;
+  animation:card-in 0.4s cubic-bezier(.16,1,.3,1);
 }
-@keyframes card-in{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
-.event-card:hover{border-color:var(--amber-dim);background:#151d24}
-.event-card.breaking{border-left:3px solid var(--red);animation:card-in 0.4s ease-out,flash-border 2s ease-in-out 3}
-@keyframes flash-border{0%,100%{border-left-color:var(--red)}50%{border-left-color:var(--red-dim)}}
-.event-card.highlight{border-left:3px solid var(--amber)}
+@keyframes card-in{from{opacity:0;transform:translateY(8px) scale(0.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.event-card:hover{border-color:var(--border-hover);background:#141825;transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.event-card.breaking{border-left:3px solid var(--red);animation:card-in 0.4s cubic-bezier(.16,1,.3,1)}
+.event-card.highlight{border-left:3px solid var(--accent)}
 
 .event-date{
-  font-family:'Share Tech Mono',monospace;font-size:10px;
-  color:var(--text-dim);letter-spacing:1px;margin-bottom:4px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:400;
+  color:var(--text-dim);letter-spacing:0.5px;margin-bottom:5px;
 }
-.event-title{font-size:13px;font-weight:600;color:var(--text-bright);margin-bottom:4px;line-height:1.3}
-.event-desc{font-size:11.5px;color:var(--text-secondary);line-height:1.4;margin-bottom:6px}
-.event-tags{display:flex;gap:4px;flex-wrap:wrap}
+.event-title{font-size:13px;font-weight:600;color:var(--text-bright);margin-bottom:5px;line-height:1.4}
+.event-desc{font-size:11.5px;color:var(--text-secondary);line-height:1.5;margin-bottom:8px}
+.event-tags{display:flex;gap:5px;flex-wrap:wrap}
 .tag{
-  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;
-  padding:2px 6px;border-radius:2px;text-transform:uppercase;
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:0.5px;
+  padding:3px 8px;border-radius:20px;text-transform:uppercase;
 }
-.tag-battle{background:#c0392b22;color:#e74c3c;border:1px solid #c0392b44}
-.tag-diplomacy{background:#3a7bd522;color:#5b9bf5;border:1px solid #3a7bd544}
-.tag-intel{background:#d4a84422;color:#d4a844;border:1px solid #d4a84444}
-.tag-naval{background:#2d8a7e22;color:#3db8a9;border:1px solid #2d8a7e44}
-.tag-air{background:#7b5ea722;color:#a07be0;border:1px solid #7b5ea744}
-.tag-home{background:#4a7a3d22;color:#6aaa5d;border:1px solid #4a7a3d44}
-.tag-breaking{background:#c0392b33;color:#ff6b6b;border:1px solid #c0392b66;animation:blink-slow 2s ease-in-out infinite}
+.tag-battle{background:rgba(217,64,64,0.1);color:#f06060;border:1px solid rgba(217,64,64,0.2)}
+.tag-diplomacy{background:rgba(75,141,240,0.1);color:#6da4f5;border:1px solid rgba(75,141,240,0.2)}
+.tag-intel{background:var(--accent-glow);color:var(--accent);border:1px solid rgba(201,168,76,0.2)}
+.tag-naval{background:rgba(54,168,154,0.1);color:#50c4b4;border:1px solid rgba(54,168,154,0.2)}
+.tag-air{background:rgba(139,108,192,0.1);color:#a88de0;border:1px solid rgba(139,108,192,0.2)}
+.tag-home{background:var(--green-glow);color:#5dbd78;border:1px solid rgba(61,153,96,0.2)}
+.tag-breaking{background:rgba(217,64,64,0.15);color:#ff7070;border:1px solid rgba(217,64,64,0.3);animation:blink-slow 2s ease-in-out infinite}
 
 /* Center - Map */
 .panel-center{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden}
 #map{flex:1;background:var(--bg-primary);width:100%;min-height:0;z-index:1}
 
 /* Map custom styles */
-.leaflet-container{background:var(--bg-primary)!important;font-family:'Source Sans 3',sans-serif}
-.leaflet-tile-pane{filter:saturate(0.3) brightness(0.7) sepia(0.2)!important}
+.leaflet-container{background:var(--bg-primary)!important;font-family:'Inter',sans-serif}
+.leaflet-tile-pane{filter:saturate(0.25) brightness(0.65) contrast(1.1)!important}
+.leaflet-control-zoom{border:none!important;box-shadow:var(--shadow-md)!important;border-radius:var(--radius-sm)!important;overflow:hidden}
 .leaflet-control-zoom a{
-  background:var(--bg-card)!important;color:var(--amber)!important;
-  border-color:var(--border)!important;
+  background:var(--bg-glass)!important;color:var(--text-secondary)!important;
+  border-color:var(--border)!important;backdrop-filter:blur(12px)!important;
+  width:34px!important;height:34px!important;line-height:34px!important;
+  font-size:16px!important;transition:all 0.2s ease!important;
 }
-.leaflet-control-zoom a:hover{background:var(--bg-tertiary)!important}
+.leaflet-control-zoom a:hover{background:var(--bg-tertiary)!important;color:var(--accent)!important}
 .leaflet-control-attribution{display:none!important}
 
 .map-marker-pulse{
@@ -189,198 +193,229 @@ body::after{
 }
 .map-marker-pulse::after{
   content:'';position:absolute;inset:-4px;border-radius:50%;
-  border:2px solid currentColor;opacity:0;
+  border:1.5px solid currentColor;opacity:0;
   animation:marker-ping 2s ease-out infinite;
 }
-@keyframes marker-ping{0%{opacity:0.8;transform:scale(0.8)}100%{opacity:0;transform:scale(2)}}
+@keyframes marker-ping{0%{opacity:0.7;transform:scale(0.8)}100%{opacity:0;transform:scale(2.2)}}
 
 /* Custom popup */
 .leaflet-popup-content-wrapper{
-  background:var(--bg-card)!important;color:var(--text-primary)!important;
-  border:1px solid var(--border-light)!important;border-radius:4px!important;
-  box-shadow:0 8px 32px rgba(0,0,0,0.5)!important;
+  background:var(--bg-glass)!important;color:var(--text-primary)!important;
+  border:1px solid var(--border-light)!important;border-radius:var(--radius-md)!important;
+  box-shadow:var(--shadow-lg)!important;
+  backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
 }
 .leaflet-popup-tip{background:var(--bg-card)!important;border:1px solid var(--border-light)!important}
-.popup-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:var(--amber);margin-bottom:4px}
-.popup-date{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:6px}
-.popup-desc{font-size:12px;color:var(--text-secondary);line-height:1.4}
+.popup-title{font-family:'Inter',sans-serif;font-size:14px;font-weight:700;letter-spacing:0.3px;color:var(--accent);margin-bottom:4px}
+.popup-date{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:8px}
+.popup-desc{font-size:12px;color:var(--text-secondary);line-height:1.5}
 
 /* Timeline bar */
 .timeline-bar{
-  height:56px;min-height:56px;background:var(--bg-secondary);
+  height:58px;min-height:58px;
+  background:var(--bg-glass);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border-top:1px solid var(--border);display:flex;align-items:center;
-  padding:0 16px;gap:12px;position:relative;
+  padding:0 20px;gap:14px;position:relative;
 }
 .timeline-bar::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);
+  content:'';position:absolute;top:-1px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent 5%,var(--accent-dim) 50%,transparent 95%);
+  opacity:0.4;
 }
-.timeline-controls{display:flex;gap:6px;align-items:center}
+.timeline-controls{display:flex;gap:5px;align-items:center}
 .tl-btn{
-  width:32px;height:32px;border-radius:2px;border:1px solid var(--border);
+  width:34px;height:34px;border-radius:var(--radius-sm);border:1px solid var(--border);
   background:var(--bg-card);color:var(--text-secondary);cursor:pointer;
   display:flex;align-items:center;justify-content:center;
-  font-size:14px;transition:all 0.2s;
+  font-size:13px;transition:all 0.2s ease;
 }
-.tl-btn:hover{border-color:var(--amber);color:var(--amber)}
-.tl-btn.active{border-color:var(--amber);color:var(--amber);background:var(--amber-glow)}
+.tl-btn:hover{border-color:var(--border-hover);color:var(--text-bright);background:var(--bg-tertiary)}
+.tl-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
 .tl-speed{
-  font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);
-  padding:3px 6px;border:1px solid var(--border);border-radius:2px;cursor:pointer;
-  background:transparent;transition:all 0.2s;
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--text-dim);
+  padding:4px 8px;border:1px solid var(--border);border-radius:20px;cursor:pointer;
+  background:transparent;transition:all 0.2s ease;
 }
-.tl-speed:hover,.tl-speed.active{color:var(--amber);border-color:var(--amber)}
+.tl-speed:hover{color:var(--text-secondary);border-color:var(--border-hover)}
+.tl-speed.active{color:var(--accent);border-color:var(--accent);background:var(--accent-glow)}
 
 .timeline-track{flex:1;position:relative;height:32px;display:flex;align-items:center}
-.timeline-rail{
-  width:100%;height:3px;background:var(--border);border-radius:2px;
-  position:relative;overflow:hidden;
-}
-.timeline-progress{
-  height:100%;background:linear-gradient(90deg,var(--amber-dim),var(--amber));
-  border-radius:2px;transition:width 0.3s;position:relative;
-}
-.timeline-progress::after{
-  content:'';position:absolute;right:-1px;top:-4px;width:3px;height:11px;
-  background:var(--amber);border-radius:1px;box-shadow:0 0 8px var(--amber-glow);
-}
 .timeline-date{
-  font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--amber);
-  letter-spacing:1px;min-width:120px;text-align:center;
+  font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--accent);
+  letter-spacing:0.5px;min-width:130px;text-align:center;
 }
 .timeline-label{
-  font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);
+  font-family:'Inter',sans-serif;font-size:9px;font-weight:500;color:var(--text-dim);
   letter-spacing:1px;text-transform:uppercase;
-}
-.timeline-year-markers{
-  position:absolute;top:0;left:0;right:0;height:100%;display:flex;
-  align-items:flex-end;padding-bottom:0;pointer-events:none;
-}
-.year-mark{
-  position:absolute;bottom:0;font-family:'Share Tech Mono',monospace;
-  font-size:8px;color:var(--text-dim);transform:translateX(-50%);
-}
-.year-mark::before{
-  content:'';position:absolute;top:-8px;left:50%;width:1px;height:6px;
-  background:var(--border-light);
 }
 
 /* Right panel */
 .panel-right{
-  width:300px;min-width:300px;display:flex;flex-direction:column;
+  width:310px;min-width:310px;display:flex;flex-direction:column;
   border-left:1px solid var(--border);background:var(--bg-secondary);
   overflow-y:auto;
 }
-.panel-right::-webkit-scrollbar{width:4px}
-.panel-right::-webkit-scrollbar-track{background:var(--bg-primary)}
-.panel-right::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:2px}
+.panel-right::-webkit-scrollbar{width:3px}
+.panel-right::-webkit-scrollbar-track{background:transparent}
+.panel-right::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:10px}
 
-.right-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.right-section{padding:16px 16px;border-bottom:1px solid var(--border)}
 .right-section h3{
-  font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;
-  color:var(--text-dim);text-transform:uppercase;margin-bottom:10px;
+  font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:1.5px;
+  color:var(--text-dim);text-transform:uppercase;margin-bottom:12px;
 }
 
 /* Escalation meter */
-.escalation{display:flex;flex-direction:column;gap:6px}
+.escalation{display:flex;flex-direction:column;gap:8px}
 .escalation-level{
   display:flex;align-items:center;justify-content:space-between;
 }
-.escalation-label{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-secondary)}
+.escalation-label{font-family:'Inter',sans-serif;font-size:11px;font-weight:500;color:var(--text-secondary)}
 .escalation-value{
-  font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;
+  font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;letter-spacing:-1px;
 }
-.escalation-value.high{color:var(--red);text-shadow:0 0 20px rgba(192,57,43,0.3)}
-.escalation-value.medium{color:var(--amber);text-shadow:0 0 20px var(--amber-glow)}
-.escalation-value.low{color:var(--green-mil)}
+.escalation-value.high{color:var(--red);text-shadow:0 0 24px var(--red-glow)}
+.escalation-value.medium{color:var(--accent);text-shadow:0 0 24px var(--accent-glow)}
+.escalation-value.low{color:var(--green)}
 .escalation-bar{
-  height:6px;background:var(--bg-primary);border-radius:3px;overflow:hidden;
+  height:6px;background:var(--bg-primary);border-radius:10px;overflow:hidden;
   border:1px solid var(--border);
 }
-.escalation-fill{height:100%;border-radius:3px;transition:width 0.5s,background 0.5s}
-.escalation-desc{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase}
+.escalation-fill{height:100%;border-radius:10px;transition:width 0.6s cubic-bezier(.16,1,.3,1),background 0.6s}
+.escalation-desc{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:400;color:var(--text-dim);letter-spacing:0.5px;text-transform:uppercase}
 
 /* Territory control */
-.territory-bars{display:flex;flex-direction:column;gap:8px}
-.terr-item{display:flex;flex-direction:column;gap:3px}
+.territory-bars{display:flex;flex-direction:column;gap:10px}
+.terr-item{display:flex;flex-direction:column;gap:4px}
 .terr-label{display:flex;justify-content:space-between;align-items:baseline}
-.terr-name{font-size:11px;color:var(--text-secondary)}
-.terr-pct{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--amber)}
-.terr-bar{height:4px;background:var(--bg-primary);border-radius:2px;overflow:hidden;display:flex}
-.terr-allies{background:linear-gradient(90deg,#2d6a4f,#40916c);height:100%;transition:width 0.5s}
-.terr-axis{background:linear-gradient(90deg,#8b2020,#c0392b);height:100%;transition:width 0.5s}
+.terr-name{font-size:11px;font-weight:500;color:var(--text-secondary)}
+.terr-pct{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--accent)}
+.terr-bar{height:5px;background:var(--bg-primary);border-radius:10px;overflow:hidden;display:flex}
+.terr-allies{background:linear-gradient(90deg,#2d7a50,#45b070);height:100%;transition:width 0.6s cubic-bezier(.16,1,.3,1);border-radius:10px}
+.terr-axis{background:linear-gradient(90deg,#9b2525,#d94040);height:100%;transition:width 0.6s cubic-bezier(.16,1,.3,1);border-radius:10px}
 .terr-neutral{background:var(--border);height:100%;flex:1}
-.terr-legend{display:flex;gap:12px;margin-top:4px}
-.terr-legend span{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);display:flex;align-items:center;gap:4px}
-.terr-legend span::before{content:'';width:8px;height:3px;border-radius:1px}
-.legend-allies::before{background:#40916c}
-.legend-axis::before{background:#c0392b}
+.terr-legend{display:flex;gap:14px;margin-top:6px}
+.terr-legend span{font-family:'Inter',sans-serif;font-size:9px;font-weight:500;color:var(--text-dim);display:flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:0.5px}
+.terr-legend span::before{content:'';width:8px;height:4px;border-radius:10px}
+.legend-allies::before{background:#45b070}
+.legend-axis::before{background:#d94040}
 
 /* Key figures */
 .figures-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .figure-card{
-  padding:8px;background:var(--bg-card);border:1px solid var(--border);
-  border-radius:3px;display:flex;flex-direction:column;gap:2px;
-  transition:border-color 0.2s;
+  padding:10px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:3px;
+  transition:all 0.25s ease;
 }
-.figure-card:hover{border-color:var(--border-light)}
-.figure-card.allies{border-left:2px solid #40916c}
-.figure-card.axis{border-left:2px solid #c0392b}
+.figure-card:hover{border-color:var(--border-hover);transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.figure-card.allies{border-left:2px solid #45b070}
+.figure-card.axis{border-left:2px solid #d94040}
 .figure-name{font-size:11px;font-weight:600;color:var(--text-bright)}
-.figure-role{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:0.5px}
+.figure-role{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:400;color:var(--text-dim);letter-spacing:0.3px}
 
 /* Intel predictions */
 .prediction-card{
-  padding:10px;background:var(--bg-card);border:1px solid var(--border);
-  border-radius:3px;margin-bottom:6px;
+  padding:12px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-sm);margin-bottom:8px;transition:all 0.25s ease;
 }
-.pred-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.prediction-card:hover{border-color:var(--border-hover)}
+.pred-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .pred-title{font-size:12px;font-weight:600;color:var(--text-bright)}
 .pred-confidence{
-  font-family:'Share Tech Mono',monospace;font-size:10px;padding:2px 6px;
-  border-radius:2px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;padding:3px 8px;
+  border-radius:20px;
 }
-.confidence-high{background:#4a7a3d33;color:#6aaa5d;border:1px solid #4a7a3d55}
-.confidence-med{background:#d4a84433;color:#d4a844;border:1px solid #d4a84455}
-.confidence-low{background:#c0392b33;color:#e74c3c;border:1px solid #c0392b55}
-.pred-desc{font-size:11px;color:var(--text-secondary);line-height:1.4}
+.confidence-high{background:var(--green-glow);color:#5dbd78;border:1px solid rgba(61,153,96,0.25)}
+.confidence-med{background:var(--accent-glow);color:var(--accent);border:1px solid rgba(201,168,76,0.25)}
+.confidence-low{background:var(--red-glow);color:#f06060;border:1px solid rgba(217,64,64,0.25)}
+.pred-desc{font-size:11px;color:var(--text-secondary);line-height:1.5}
 .pred-outcome{
-  font-family:'Share Tech Mono',monospace;font-size:9px;margin-top:6px;
-  padding-top:6px;border-top:1px solid var(--border);
-  color:var(--text-dim);letter-spacing:0.5px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;margin-top:8px;
+  padding-top:8px;border-top:1px solid var(--border);
+  color:var(--text-dim);letter-spacing:0.3px;
 }
-.pred-outcome.correct{color:#6aaa5d}
-.pred-outcome.incorrect{color:#e74c3c}
+.pred-outcome.correct{color:#5dbd78}
+.pred-outcome.incorrect{color:#f06060}
 
 /* Casualty stats */
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .stat-box{
-  padding:8px;background:var(--bg-card);border:1px solid var(--border);
-  border-radius:3px;text-align:center;
+  padding:10px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-sm);text-align:center;transition:all 0.25s ease;
 }
+.stat-box:hover{border-color:var(--border-hover)}
 .stat-value{
-  font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text-bright);
-  letter-spacing:1px;
+  font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--text-bright);
+  letter-spacing:-0.5px;
 }
 .stat-label{
-  font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);
-  letter-spacing:1px;text-transform:uppercase;margin-top:2px;
+  font-family:'Inter',sans-serif;font-size:9px;font-weight:500;color:var(--text-dim);
+  letter-spacing:0.5px;text-transform:uppercase;margin-top:3px;
 }
 
 /* Responsive */
 @media(max-width:1200px){
-  .panel-right{width:260px;min-width:260px}
-  .panel-left{width:320px;min-width:320px}
+  .panel-right{width:270px;min-width:270px}
+  .panel-left{width:330px;min-width:330px}
 }
 @media(max-width:900px){
   .panel-right{display:none}
-  .panel-left{width:280px;min-width:280px}
+  .panel-left{width:290px;min-width:290px}
+}
+
+/* City label tooltips */
+.city-label{
+  background:none!important;border:none!important;box-shadow:none!important;
+  font-family:'JetBrains Mono',monospace!important;font-size:9px!important;font-weight:400!important;
+  color:rgba(120,140,160,0.6)!important;letter-spacing:1.2px!important;text-transform:uppercase!important;
+  white-space:nowrap!important;pointer-events:none!important;
+  text-shadow:0 0 6px rgba(0,0,0,0.9),0 1px 3px rgba(0,0,0,0.95)!important;
+  padding:0!important;
+}
+.city-label::before{display:none!important}
+
+/* Range slider (timeline) */
+.timeline-slider{
+  -webkit-appearance:none;appearance:none;width:100%;height:4px;
+  background:var(--border);border-radius:10px;outline:none;cursor:pointer;
+  transition:background 0.2s;
+}
+.timeline-slider:hover{background:var(--border-light)}
+.timeline-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:16px;height:16px;
+  background:var(--accent);border:2px solid var(--bg-primary);border-radius:50%;
+  cursor:grab;box-shadow:0 0 12px var(--accent-glow),0 2px 6px rgba(0,0,0,0.4);
+  transition:transform 0.15s ease,box-shadow 0.15s ease;
+}
+.timeline-slider::-webkit-slider-thumb:hover{transform:scale(1.15);box-shadow:0 0 16px var(--accent-glow),0 2px 8px rgba(0,0,0,0.5)}
+.timeline-slider::-webkit-slider-thumb:active{cursor:grabbing;transform:scale(1.05);background:var(--accent-bright)}
+.timeline-slider::-moz-range-thumb{
+  width:16px;height:16px;background:var(--accent);border:2px solid var(--bg-primary);
+  border-radius:50%;cursor:grab;box-shadow:0 0 12px var(--accent-glow),0 2px 6px rgba(0,0,0,0.4);
+}
+.timeline-slider::-moz-range-track{
+  height:4px;background:var(--border);border-radius:10px;border:none;
+}
+.timeline-slider::-webkit-slider-runnable-track{
+  height:4px;background:var(--border);border-radius:10px;
+}
+
+/* Troop movement lines */
+.troop-line-allies{
+  stroke:#45b070;stroke-opacity:0.6;
+}
+.troop-line-axis{
+  stroke:#d94040;stroke-opacity:0.6;
+}
+@keyframes troopDash{
+  to{stroke-dashoffset:0}
 }
 
 /* Utility animations */
-.fade-in{animation:fadeIn 0.5s ease-out}
+.fade-in{animation:fadeIn 0.5s cubic-bezier(.16,1,.3,1)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.slide-up{animation:slideUp 0.4s ease-out}
+.slide-up{animation:slideUp 0.4s cubic-bezier(.16,1,.3,1)}
 @keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
@@ -395,7 +430,7 @@ body::after{
     <div class="header-right">
       <div style="display:flex;align-items:center;gap:6px">
         <span class="status-dot"></span>
-        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--green-mil);letter-spacing:1px">LIVE FEED</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--green);letter-spacing:0.5px">LIVE FEED</span>
       </div>
       <span class="classification">TOP SECRET — ULTRA</span>
       <span class="header-clock" id="headerClock">1939-09-01 04:45</span>
@@ -486,13 +521,11 @@ body::after{
       <span class="timeline-label" id="timelineLabel">Invasion of Poland</span>
     </div>
     <div class="timeline-track">
-      <div class="timeline-rail">
-        <div class="timeline-progress" id="timelineProgress" style="width:0%"></div>
-      </div>
+      <input type="range" class="timeline-slider" id="timelineSlider" min="0" max="0" value="0">
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
-      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim)">1939</span>
-      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim)">→ 1945</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;color:var(--text-dim)">1939</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;color:var(--text-dim)">→ 1945</span>
     </div>
   </div>
 </div>
@@ -680,12 +713,96 @@ const PREDICTIONS = [
 //  APPLICATION STATE
 // ═══════════════════════════════════════
 
+const CITY_LABELS = [
+  {name:"London",lat:51.51,lng:-0.13},{name:"Paris",lat:48.86,lng:2.35},
+  {name:"Berlin",lat:52.52,lng:13.40},{name:"Moscow",lat:55.76,lng:37.62},
+  {name:"Warsaw",lat:52.23,lng:21.01},{name:"Rome",lat:41.90,lng:12.50},
+  {name:"Tokyo",lat:35.68,lng:139.69},{name:"Washington",lat:38.91,lng:-77.04},
+  {name:"Stalingrad",lat:48.71,lng:44.51},{name:"Leningrad",lat:59.93,lng:30.32},
+  {name:"Cairo",lat:30.04,lng:31.24},{name:"Tripoli",lat:32.90,lng:13.18},
+  {name:"Oslo",lat:59.91,lng:10.75},{name:"Helsinki",lat:60.17,lng:24.94},
+  {name:"Belgrade",lat:44.79,lng:20.47},{name:"Athens",lat:37.98,lng:23.73},
+  {name:"Amsterdam",lat:52.37,lng:4.90},{name:"Brussels",lat:50.85,lng:4.35},
+  {name:"Vienna",lat:48.21,lng:16.37},{name:"Budapest",lat:47.50,lng:19.04},
+  {name:"Stockholm",lat:59.33,lng:18.07},{name:"Madrid",lat:40.42,lng:-3.70},
+  {name:"Lisbon",lat:38.72,lng:-9.14},{name:"Manila",lat:14.60,lng:120.98},
+  {name:"Singapore",lat:1.35,lng:103.82},{name:"Pearl Harbor",lat:21.36,lng:-157.95},
+  {name:"Midway",lat:28.21,lng:-177.37},{name:"Casablanca",lat:33.57,lng:-7.59},
+  {name:"Tunis",lat:36.82,lng:10.17},{name:"Tobruk",lat:32.08,lng:23.96},
+  {name:"Normandy",lat:49.21,lng:-0.86},{name:"Dresden",lat:51.05,lng:13.74},
+  {name:"Hiroshima",lat:34.39,lng:132.45},{name:"Nagasaki",lat:32.77,lng:129.87},
+];
+
+const TROOP_MOVEMENTS = [
+  // 1939 — German invasion of Poland
+  {name:"Fall Weiss — Poland",startDate:"1939-09-01",endDate:"1939-10-06",side:"axis",
+   coords:[[52.52,13.40],[52.23,21.01]]},
+  {name:"Soviet invasion of Poland",startDate:"1939-09-17",endDate:"1939-10-06",side:"axis",
+   coords:[[53.90,27.57],[52.23,21.01]]},
+  // 1940 — Scandinavian Campaign
+  {name:"Weserübung — Norway",startDate:"1940-04-09",endDate:"1940-06-10",side:"axis",
+   coords:[[54.32,10.14],[59.91,10.75],[63.43,10.39]]},
+  // 1940 — Fall of France
+  {name:"Blitzkrieg through Ardennes",startDate:"1940-05-10",endDate:"1940-06-22",side:"axis",
+   coords:[[50.94,6.96],[49.82,5.47],[49.43,2.91],[48.86,2.35]]},
+  {name:"Dunkirk evacuation",startDate:"1940-05-26",endDate:"1940-06-04",side:"allies",
+   coords:[[51.03,2.37],[51.13,1.31]]},
+  // 1940 — North Africa
+  {name:"Italian advance into Egypt",startDate:"1940-09-13",endDate:"1940-12-08",side:"axis",
+   coords:[[32.89,13.18],[31.60,25.50]]},
+  // 1941 — Rommel's Afrika Korps advance
+  {name:"Rommel — Tobruk push",startDate:"1941-02-12",endDate:"1941-06-15",side:"axis",
+   coords:[[32.89,13.18],[32.08,23.96],[31.60,25.50]]},
+  // 1941 — Barbarossa
+  {name:"Barbarossa — Army Group North",startDate:"1941-06-22",endDate:"1941-09-08",side:"axis",
+   coords:[[54.35,18.65],[56.95,24.10],[59.93,30.32]]},
+  {name:"Barbarossa — Army Group Center",startDate:"1941-06-22",endDate:"1941-12-05",side:"axis",
+   coords:[[52.23,21.01],[53.90,27.57],[54.69,25.28],[55.75,37.62]]},
+  {name:"Barbarossa — Army Group South",startDate:"1941-06-22",endDate:"1941-11-21",side:"axis",
+   coords:[[50.45,24.03],[50.45,30.52],[48.46,35.05],[47.10,37.54]]},
+  // 1941-42 — Soviet counteroffensive Moscow
+  {name:"Soviet counteroffensive at Moscow",startDate:"1941-12-05",endDate:"1942-04-20",side:"allies",
+   coords:[[55.75,37.62],[55.50,34.00],[54.20,33.25]]},
+  // 1942 — Japanese Pacific expansion
+  {name:"Japanese Pacific expansion",startDate:"1941-12-07",endDate:"1942-06-04",side:"axis",
+   coords:[[35.68,139.69],[21.36,-157.95]],},
+  {name:"Japanese thrust — SE Asia",startDate:"1941-12-08",endDate:"1942-02-15",side:"axis",
+   coords:[[35.68,139.69],[14.60,120.98],[1.35,103.82]]},
+  // 1942 — El Alamein / Allied North Africa
+  {name:"Montgomery — El Alamein pursuit",startDate:"1942-10-23",endDate:"1943-05-13",side:"allies",
+   coords:[[30.83,28.95],[32.08,23.96],[32.89,13.18],[36.82,10.17]]},
+  {name:"Operation Torch landings",startDate:"1942-11-08",endDate:"1943-05-13",side:"allies",
+   coords:[[36.76,3.06],[36.82,10.17]]},
+  // 1942-43 — Stalingrad encirclement
+  {name:"Soviet encirclement — Stalingrad",startDate:"1942-11-19",endDate:"1943-02-02",side:"allies",
+   coords:[[49.50,42.00],[48.71,44.51],[48.00,43.50]]},
+  // 1943 — Soviet advance after Kursk
+  {name:"Soviet advance after Kursk",startDate:"1943-07-05",endDate:"1944-01-01",side:"allies",
+   coords:[[51.73,36.19],[50.45,30.52],[52.23,21.01]]},
+  // 1944 — D-Day breakout
+  {name:"D-Day — Normandy breakout",startDate:"1944-06-06",endDate:"1944-08-25",side:"allies",
+   coords:[[49.34,-0.86],[48.86,2.35]]},
+  // 1944 — Bagration Soviet offensive
+  {name:"Operation Bagration",startDate:"1944-06-22",endDate:"1944-08-19",side:"allies",
+   coords:[[53.90,27.57],[52.23,21.01],[54.69,25.28]]},
+  // 1944-45 — Allied advance into Germany
+  {name:"Western Allies push to Rhine",startDate:"1944-08-25",endDate:"1945-03-22",side:"allies",
+   coords:[[48.86,2.35],[50.94,6.96],[50.36,7.59]]},
+  // 1945 — Soviet push to Berlin
+  {name:"Soviet drive to Berlin",startDate:"1945-01-12",endDate:"1945-05-02",side:"allies",
+   coords:[[52.23,21.01],[51.75,16.00],[52.52,13.40]]},
+  // 1945 — US island-hopping
+  {name:"US island-hopping — Iwo Jima / Okinawa",startDate:"1945-02-19",endDate:"1945-06-22",side:"allies",
+   coords:[[15.00,140.00],[24.78,141.32],[26.33,127.80]]},
+];
+
 let state = {
   currentIndex: 0,
   playing: true,
   speed: 1,
   activeRegion: 'all',
   markers: [],
+  troopLines: [],
   map: null,
   timer: null,
 };
@@ -704,20 +821,33 @@ function initMap() {
     attributionControl: false,
   });
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
     subdomains: 'abcd',
     maxZoom: 19,
   }).addTo(state.map);
+
+  // Add English city labels
+  CITY_LABELS.forEach(city => {
+    L.marker([city.lat, city.lng], {
+      icon: L.divIcon({ className: 'city-label-icon', html: '', iconSize: [0, 0] }),
+      interactive: false,
+    }).bindTooltip(city.name, {
+      permanent: true,
+      direction: 'center',
+      className: 'city-label',
+      offset: [0, 0],
+    }).addTo(state.map);
+  });
 }
 
 function getMarkerColor(tags) {
-  if (tags.includes('battle')) return '#c0392b';
-  if (tags.includes('naval')) return '#2d8a7e';
-  if (tags.includes('air')) return '#7b5ea7';
-  if (tags.includes('diplomacy')) return '#3a7bd5';
-  if (tags.includes('intel')) return '#d4a844';
-  if (tags.includes('home')) return '#4a7a3d';
-  return '#d4a844';
+  if (tags.includes('battle')) return '#d94040';
+  if (tags.includes('naval')) return '#36a89a';
+  if (tags.includes('air')) return '#8b6cc0';
+  if (tags.includes('diplomacy')) return '#4b8df0';
+  if (tags.includes('intel')) return '#c9a84c';
+  if (tags.includes('home')) return '#3d9960';
+  return '#c9a84c';
 }
 
 function addMapMarker(event, animate) {
@@ -883,24 +1013,61 @@ function renderEscalation(event) {
   el.textContent = val.toFixed(1);
   el.className = 'escalation-value ' + (val >= 8 ? 'high' : val >= 5 ? 'medium' : 'low');
   fill.style.width = (val * 10) + '%';
-  fill.style.background = val >= 8 ? 'var(--red)' : val >= 5 ? 'var(--amber)' : 'var(--green-mil)';
+  fill.style.background = val >= 8 ? 'var(--red)' : val >= 5 ? 'var(--accent)' : 'var(--green)';
   desc.textContent = event.phase;
 }
 
 function renderTimeline(index) {
   const event = WW2_EVENTS[index];
-  const total = WW2_EVENTS.length - 1;
-  const pct = (index / total) * 100;
 
   document.getElementById('timelineDate').textContent = formatDate(event.date);
   document.getElementById('timelineLabel').textContent = event.phase;
-  document.getElementById('timelineProgress').style.width = pct + '%';
   document.getElementById('headerClock').textContent = formatClock(event.date);
+
+  const slider = document.getElementById('timelineSlider');
+  slider.value = index;
 }
 
 // ═══════════════════════════════════════
 //  UPDATE LOOP
 // ═══════════════════════════════════════
+
+function renderTroopMovements(currentDate) {
+  // Clear existing lines
+  state.troopLines.forEach(l => state.map.removeLayer(l));
+  state.troopLines = [];
+
+  TROOP_MOVEMENTS.forEach(mv => {
+    if (mv.startDate <= currentDate && currentDate <= mv.endDate) {
+      const color = mv.side === 'allies' ? '#45b070' : '#d94040';
+      const line = L.polyline(mv.coords, {
+        color: color,
+        weight: 2.5,
+        opacity: 0.7,
+        dashArray: '8 6',
+        className: mv.side === 'allies' ? 'troop-line-allies' : 'troop-line-axis',
+      }).addTo(state.map);
+
+      // Animate dash offset for directional flow
+      const el = line.getElement();
+      if (el) {
+        const totalLen = el.getTotalLength ? el.getTotalLength() : 200;
+        el.style.strokeDasharray = '8 6';
+        el.style.strokeDashoffset = totalLen;
+        el.style.animation = `troopDash ${3 + Math.random()}s linear infinite`;
+      }
+
+      line.bindTooltip(mv.name, {
+        sticky: true,
+        className: 'city-label',
+        direction: 'top',
+        offset: [0, -8],
+      });
+
+      state.troopLines.push(line);
+    }
+  });
+}
 
 function updateView(index) {
   const event = WW2_EVENTS[index];
@@ -911,6 +1078,7 @@ function updateView(index) {
   renderTerritory(event.date);
   renderStats(event.date);
   renderPredictions(event.date);
+  renderTroopMovements(event.date);
 
   // Pan map to latest event smoothly
   if (state.playing) {
@@ -966,6 +1134,17 @@ function setSpeed(speed) {
 function init() {
   initMap();
   renderFigures();
+
+  // Set up timeline slider
+  const slider = document.getElementById('timelineSlider');
+  slider.max = WW2_EVENTS.length - 1;
+  slider.value = 0;
+  slider.addEventListener('input', () => {
+    // Pause auto-play when user drags
+    if (state.playing) togglePlay();
+    state.currentIndex = parseInt(slider.value);
+    updateView(state.currentIndex);
+  });
 
   // Region tab filtering
   document.getElementById('regionTabs').addEventListener('click', e => {
