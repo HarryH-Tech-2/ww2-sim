@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WW2 Situation Monitor — Global Theater Intelligence</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-primary:#0a0d10;
+  --bg-secondary:#0f1318;
+  --bg-tertiary:#141a1f;
+  --bg-card:#111920;
+  --border:#1e2a32;
+  --border-light:#2a3a44;
+  --amber:#d4a844;
+  --amber-dim:#a07830;
+  --amber-glow:#d4a84433;
+  --red:#c0392b;
+  --red-dim:#8b2020;
+  --green-mil:#4a7a3d;
+  --green-dim:#2d4a26;
+  --blue-intel:#3a7bd5;
+  --teal:#2d8a7e;
+  --purple:#7b5ea7;
+  --text-primary:#d4ccb8;
+  --text-secondary:#8a9aa4;
+  --text-dim:#556672;
+  --text-bright:#e8e0d0;
+  --scanline:rgba(212,168,68,0.03);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg-primary);color:var(--text-primary);font-family:'Source Sans 3',sans-serif}
+
+/* CRT / ops-center effects */
+body::before{
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,var(--scanline) 2px,var(--scanline) 4px);
+  pointer-events:none;z-index:10000;
+}
+body::after{
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,0.4) 100%);
+  pointer-events:none;z-index:10000;
+}
+
+/* Layout */
+.app{display:flex;flex-direction:column;height:100vh;width:100vw}
+
+/* Header */
+.header{
+  height:48px;min-height:48px;display:flex;align-items:center;
+  padding:0 16px;gap:12px;
+  background:linear-gradient(180deg,#141c22 0%,#0f1318 100%);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:100;
+}
+.header::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);
+}
+.logo{
+  width:28px;height:28px;border:2px solid var(--amber);border-radius:2px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--amber);
+  background:var(--amber-glow);position:relative;
+}
+.logo::before{content:'';position:absolute;inset:-1px;border:1px solid var(--amber-dim);border-radius:3px}
+.header-title{
+  font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;
+  color:var(--amber);text-transform:uppercase;
+  text-shadow:0 0 20px var(--amber-glow);
+}
+.header-subtitle{
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;
+  margin-left:4px;
+}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.header-clock{
+  font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--amber);
+  letter-spacing:1px;
+}
+.classification{
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;
+  color:var(--red);border:1px solid var(--red-dim);padding:2px 8px;
+  text-transform:uppercase;animation:blink-slow 3s ease-in-out infinite;
+}
+@keyframes blink-slow{0%,100%{opacity:1}50%{opacity:0.5}}
+
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green-mil);animation:pulse-dot 2s ease-in-out infinite;box-shadow:0 0 6px var(--green-mil)}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* Main layout */
+.main{display:flex;flex:1;overflow:hidden}
+
+/* Left panel - Event Feed */
+.panel-left{
+  width:360px;min-width:360px;display:flex;flex-direction:column;
+  border-right:1px solid var(--border);background:var(--bg-secondary);
+}
+.panel-header{
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,var(--bg-tertiary),var(--bg-secondary));
+}
+.panel-header h2{
+  font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px;
+  color:var(--text-secondary);text-transform:uppercase;
+}
+.panel-header .count{
+  font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--amber);
+  background:var(--amber-glow);padding:1px 6px;border-radius:2px;
+  border:1px solid var(--amber-dim);
+}
+
+/* Region tabs */
+.region-tabs{
+  display:flex;padding:6px 10px;gap:4px;
+  border-bottom:1px solid var(--border);overflow-x:auto;
+  background:var(--bg-primary);
+}
+.region-tabs::-webkit-scrollbar{height:0}
+.region-tab{
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;
+  padding:4px 8px;border:1px solid var(--border);border-radius:2px;
+  background:transparent;color:var(--text-dim);cursor:pointer;
+  white-space:nowrap;transition:all 0.2s;text-transform:uppercase;
+}
+.region-tab:hover{border-color:var(--amber-dim);color:var(--text-secondary)}
+.region-tab.active{border-color:var(--amber);color:var(--amber);background:var(--amber-glow)}
+
+/* Event feed */
+.event-feed{flex:1;overflow-y:auto;padding:8px}
+.event-feed::-webkit-scrollbar{width:4px}
+.event-feed::-webkit-scrollbar-track{background:var(--bg-primary)}
+.event-feed::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:2px}
+
+.event-card{
+  padding:10px 12px;margin-bottom:6px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:3px;
+  cursor:pointer;transition:all 0.2s;position:relative;
+  animation:card-in 0.4s ease-out;
+}
+@keyframes card-in{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.event-card:hover{border-color:var(--amber-dim);background:#151d24}
+.event-card.breaking{border-left:3px solid var(--red);animation:card-in 0.4s ease-out,flash-border 2s ease-in-out 3}
+@keyframes flash-border{0%,100%{border-left-color:var(--red)}50%{border-left-color:var(--red-dim)}}
+.event-card.highlight{border-left:3px solid var(--amber)}
+
+.event-date{
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  color:var(--text-dim);letter-spacing:1px;margin-bottom:4px;
+}
+.event-title{font-size:13px;font-weight:600;color:var(--text-bright);margin-bottom:4px;line-height:1.3}
+.event-desc{font-size:11.5px;color:var(--text-secondary);line-height:1.4;margin-bottom:6px}
+.event-tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;
+  padding:2px 6px;border-radius:2px;text-transform:uppercase;
+}
+.tag-battle{background:#c0392b22;color:#e74c3c;border:1px solid #c0392b44}
+.tag-diplomacy{background:#3a7bd522;color:#5b9bf5;border:1px solid #3a7bd544}
+.tag-intel{background:#d4a84422;color:#d4a844;border:1px solid #d4a84444}
+.tag-naval{background:#2d8a7e22;color:#3db8a9;border:1px solid #2d8a7e44}
+.tag-air{background:#7b5ea722;color:#a07be0;border:1px solid #7b5ea744}
+.tag-home{background:#4a7a3d22;color:#6aaa5d;border:1px solid #4a7a3d44}
+.tag-breaking{background:#c0392b33;color:#ff6b6b;border:1px solid #c0392b66;animation:blink-slow 2s ease-in-out infinite}
+
+/* Center - Map */
+.panel-center{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#map{flex:1;background:var(--bg-primary);width:100%;min-height:0;z-index:1}
+
+/* Map custom styles */
+.leaflet-container{background:var(--bg-primary)!important;font-family:'Source Sans 3',sans-serif}
+.leaflet-tile-pane{filter:saturate(0.3) brightness(0.7) sepia(0.2)!important}
+.leaflet-control-zoom a{
+  background:var(--bg-card)!important;color:var(--amber)!important;
+  border-color:var(--border)!important;
+}
+.leaflet-control-zoom a:hover{background:var(--bg-tertiary)!important}
+.leaflet-control-attribution{display:none!important}
+
+.map-marker-pulse{
+  width:12px;height:12px;border-radius:50%;
+  position:relative;
+}
+.map-marker-pulse::after{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid currentColor;opacity:0;
+  animation:marker-ping 2s ease-out infinite;
+}
+@keyframes marker-ping{0%{opacity:0.8;transform:scale(0.8)}100%{opacity:0;transform:scale(2)}}
+
+/* Custom popup */
+.leaflet-popup-content-wrapper{
+  background:var(--bg-card)!important;color:var(--text-primary)!important;
+  border:1px solid var(--border-light)!important;border-radius:4px!important;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5)!important;
+}
+.leaflet-popup-tip{background:var(--bg-card)!important;border:1px solid var(--border-light)!important}
+.popup-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:var(--amber);margin-bottom:4px}
+.popup-date{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:6px}
+.popup-desc{font-size:12px;color:var(--text-secondary);line-height:1.4}
+
+/* Timeline bar */
+.timeline-bar{
+  height:56px;min-height:56px;background:var(--bg-secondary);
+  border-top:1px solid var(--border);display:flex;align-items:center;
+  padding:0 16px;gap:12px;position:relative;
+}
+.timeline-bar::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);
+}
+.timeline-controls{display:flex;gap:6px;align-items:center}
+.tl-btn{
+  width:32px;height:32px;border-radius:2px;border:1px solid var(--border);
+  background:var(--bg-card);color:var(--text-secondary);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;transition:all 0.2s;
+}
+.tl-btn:hover{border-color:var(--amber);color:var(--amber)}
+.tl-btn.active{border-color:var(--amber);color:var(--amber);background:var(--amber-glow)}
+.tl-speed{
+  font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);
+  padding:3px 6px;border:1px solid var(--border);border-radius:2px;cursor:pointer;
+  background:transparent;transition:all 0.2s;
+}
+.tl-speed:hover,.tl-speed.active{color:var(--amber);border-color:var(--amber)}
+
+.timeline-track{flex:1;position:relative;height:32px;display:flex;align-items:center}
+.timeline-rail{
+  width:100%;height:3px;background:var(--border);border-radius:2px;
+  position:relative;overflow:hidden;
+}
+.timeline-progress{
+  height:100%;background:linear-gradient(90deg,var(--amber-dim),var(--amber));
+  border-radius:2px;transition:width 0.3s;position:relative;
+}
+.timeline-progress::after{
+  content:'';position:absolute;right:-1px;top:-4px;width:3px;height:11px;
+  background:var(--amber);border-radius:1px;box-shadow:0 0 8px var(--amber-glow);
+}
+.timeline-date{
+  font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--amber);
+  letter-spacing:1px;min-width:120px;text-align:center;
+}
+.timeline-label{
+  font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);
+  letter-spacing:1px;text-transform:uppercase;
+}
+.timeline-year-markers{
+  position:absolute;top:0;left:0;right:0;height:100%;display:flex;
+  align-items:flex-end;padding-bottom:0;pointer-events:none;
+}
+.year-mark{
+  position:absolute;bottom:0;font-family:'Share Tech Mono',monospace;
+  font-size:8px;color:var(--text-dim);transform:translateX(-50%);
+}
+.year-mark::before{
+  content:'';position:absolute;top:-8px;left:50%;width:1px;height:6px;
+  background:var(--border-light);
+}
+
+/* Right panel */
+.panel-right{
+  width:300px;min-width:300px;display:flex;flex-direction:column;
+  border-left:1px solid var(--border);background:var(--bg-secondary);
+  overflow-y:auto;
+}
+.panel-right::-webkit-scrollbar{width:4px}
+.panel-right::-webkit-scrollbar-track{background:var(--bg-primary)}
+.panel-right::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:2px}
+
+.right-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.right-section h3{
+  font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;
+  color:var(--text-dim);text-transform:uppercase;margin-bottom:10px;
+}
+
+/* Escalation meter */
+.escalation{display:flex;flex-direction:column;gap:6px}
+.escalation-level{
+  display:flex;align-items:center;justify-content:space-between;
+}
+.escalation-label{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-secondary)}
+.escalation-value{
+  font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;
+}
+.escalation-value.high{color:var(--red);text-shadow:0 0 20px rgba(192,57,43,0.3)}
+.escalation-value.medium{color:var(--amber);text-shadow:0 0 20px var(--amber-glow)}
+.escalation-value.low{color:var(--green-mil)}
+.escalation-bar{
+  height:6px;background:var(--bg-primary);border-radius:3px;overflow:hidden;
+  border:1px solid var(--border);
+}
+.escalation-fill{height:100%;border-radius:3px;transition:width 0.5s,background 0.5s}
+.escalation-desc{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase}
+
+/* Territory control */
+.territory-bars{display:flex;flex-direction:column;gap:8px}
+.terr-item{display:flex;flex-direction:column;gap:3px}
+.terr-label{display:flex;justify-content:space-between;align-items:baseline}
+.terr-name{font-size:11px;color:var(--text-secondary)}
+.terr-pct{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--amber)}
+.terr-bar{height:4px;background:var(--bg-primary);border-radius:2px;overflow:hidden;display:flex}
+.terr-allies{background:linear-gradient(90deg,#2d6a4f,#40916c);height:100%;transition:width 0.5s}
+.terr-axis{background:linear-gradient(90deg,#8b2020,#c0392b);height:100%;transition:width 0.5s}
+.terr-neutral{background:var(--border);height:100%;flex:1}
+.terr-legend{display:flex;gap:12px;margin-top:4px}
+.terr-legend span{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);display:flex;align-items:center;gap:4px}
+.terr-legend span::before{content:'';width:8px;height:3px;border-radius:1px}
+.legend-allies::before{background:#40916c}
+.legend-axis::before{background:#c0392b}
+
+/* Key figures */
+.figures-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.figure-card{
+  padding:8px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:3px;display:flex;flex-direction:column;gap:2px;
+  transition:border-color 0.2s;
+}
+.figure-card:hover{border-color:var(--border-light)}
+.figure-card.allies{border-left:2px solid #40916c}
+.figure-card.axis{border-left:2px solid #c0392b}
+.figure-name{font-size:11px;font-weight:600;color:var(--text-bright)}
+.figure-role{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:0.5px}
+
+/* Intel predictions */
+.prediction-card{
+  padding:10px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:3px;margin-bottom:6px;
+}
+.pred-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pred-title{font-size:12px;font-weight:600;color:var(--text-bright)}
+.pred-confidence{
+  font-family:'Share Tech Mono',monospace;font-size:10px;padding:2px 6px;
+  border-radius:2px;
+}
+.confidence-high{background:#4a7a3d33;color:#6aaa5d;border:1px solid #4a7a3d55}
+.confidence-med{background:#d4a84433;color:#d4a844;border:1px solid #d4a84455}
+.confidence-low{background:#c0392b33;color:#e74c3c;border:1px solid #c0392b55}
+.pred-desc{font-size:11px;color:var(--text-secondary);line-height:1.4}
+.pred-outcome{
+  font-family:'Share Tech Mono',monospace;font-size:9px;margin-top:6px;
+  padding-top:6px;border-top:1px solid var(--border);
+  color:var(--text-dim);letter-spacing:0.5px;
+}
+.pred-outcome.correct{color:#6aaa5d}
+.pred-outcome.incorrect{color:#e74c3c}
+
+/* Casualty stats */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-box{
+  padding:8px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:3px;text-align:center;
+}
+.stat-value{
+  font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text-bright);
+  letter-spacing:1px;
+}
+.stat-label{
+  font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);
+  letter-spacing:1px;text-transform:uppercase;margin-top:2px;
+}
+
+/* Responsive */
+@media(max-width:1200px){
+  .panel-right{width:260px;min-width:260px}
+  .panel-left{width:320px;min-width:320px}
+}
+@media(max-width:900px){
+  .panel-right{display:none}
+  .panel-left{width:280px;min-width:280px}
+}
+
+/* Utility animations */
+.fade-in{animation:fadeIn 0.5s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.slide-up{animation:slideUp 0.4s ease-out}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">WW</div>
+    <span class="header-title">WW2 Situation Monitor</span>
+    <span class="header-subtitle">Global Theater Intelligence</span>
+    <div class="header-right">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="status-dot"></span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--green-mil);letter-spacing:1px">LIVE FEED</span>
+      </div>
+      <span class="classification">TOP SECRET — ULTRA</span>
+      <span class="header-clock" id="headerClock">1939-09-01 04:45</span>
+    </div>
+  </header>
+
+  <!-- Main panels -->
+  <div class="main">
+    <!-- Left: Event Feed -->
+    <div class="panel-left">
+      <div class="panel-header">
+        <h2>Intelligence Feed</h2>
+        <span class="count" id="eventCount">0 reports</span>
+      </div>
+      <div class="region-tabs" id="regionTabs">
+        <button class="region-tab active" data-region="all">All Theaters</button>
+        <button class="region-tab" data-region="europe">Europe</button>
+        <button class="region-tab" data-region="pacific">Pacific</button>
+        <button class="region-tab" data-region="eastern">Eastern Front</button>
+        <button class="region-tab" data-region="africa">North Africa</button>
+        <button class="region-tab" data-region="atlantic">Atlantic</button>
+      </div>
+      <div class="event-feed" id="eventFeed"></div>
+    </div>
+
+    <!-- Center: Map -->
+    <div class="panel-center">
+      <div id="map"></div>
+    </div>
+
+    <!-- Right: Metrics -->
+    <div class="panel-right">
+      <!-- Escalation -->
+      <div class="right-section">
+        <h3>Conflict Intensity</h3>
+        <div class="escalation">
+          <div class="escalation-level">
+            <span class="escalation-label">Global Escalation</span>
+            <span class="escalation-value medium" id="escalationValue">4.2</span>
+          </div>
+          <div class="escalation-bar"><div class="escalation-fill" id="escalationFill" style="width:42%;background:var(--amber)"></div></div>
+          <span class="escalation-desc" id="escalationDesc">European theater active — Limited engagements</span>
+        </div>
+      </div>
+
+      <!-- Territory -->
+      <div class="right-section">
+        <h3>Territory Control</h3>
+        <div class="territory-bars" id="territoryBars"></div>
+        <div class="terr-legend">
+          <span class="legend-allies">Allied</span>
+          <span class="legend-axis">Axis</span>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="right-section">
+        <h3>Estimated Toll</h3>
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+
+      <!-- Key Figures -->
+      <div class="right-section">
+        <h3>Key Figures</h3>
+        <div class="figures-grid" id="figuresGrid"></div>
+      </div>
+
+      <!-- Predictions -->
+      <div class="right-section">
+        <h3>Intel Assessments</h3>
+        <div id="predictions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline-bar">
+    <div class="timeline-controls">
+      <button class="tl-btn" id="btnPrev" title="Previous event">⟨</button>
+      <button class="tl-btn active" id="btnPlay" title="Play/Pause">▶</button>
+      <button class="tl-btn" id="btnNext" title="Next event">⟩</button>
+      <button class="tl-speed active" data-speed="1">1×</button>
+      <button class="tl-speed" data-speed="3">3×</button>
+      <button class="tl-speed" data-speed="10">10×</button>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+      <span class="timeline-date" id="timelineDate">SEP 1, 1939</span>
+      <span class="timeline-label" id="timelineLabel">Invasion of Poland</span>
+    </div>
+    <div class="timeline-track">
+      <div class="timeline-rail">
+        <div class="timeline-progress" id="timelineProgress" style="width:0%"></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim)">1939</span>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim)">→ 1945</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  WW2 SITUATION MONITOR — DATA & ENGINE
+// ═══════════════════════════════════════════════
+
+const WW2_EVENTS = [
+  // 1939
+  {date:"1939-09-01",title:"Germany Invades Poland",desc:"Wehrmacht launches Fall Weiss at 04:45. Luftwaffe strikes airfields across Poland. 1.5 million German troops cross the border in a three-pronged assault.",lat:52.23,lng:21.01,region:"europe",tags:["battle","breaking"],escalation:5.0,phase:"Invasion of Poland"},
+  {date:"1939-09-03",title:"Britain & France Declare War",desc:"Following expiration of ultimatum, Britain and France formally declare war on Germany. PM Chamberlain addresses the nation by radio.",lat:51.50,lng:-0.12,region:"europe",tags:["diplomacy"],escalation:5.5,phase:"War Declared"},
+  {date:"1939-09-17",title:"Soviet Union Invades Eastern Poland",desc:"Red Army crosses Polish border per secret Molotov-Ribbentrop protocol. Poland now fighting on two fronts. Collapse imminent.",lat:51.75,lng:23.65,region:"eastern",tags:["battle","breaking"],escalation:6.0,phase:"Poland Partitioned"},
+  {date:"1939-11-30",title:"Winter War: USSR Attacks Finland",desc:"Soviet forces invade Finland with 450,000 troops. Finns mount fierce resistance on the Karelian Isthmus despite 3:1 numerical disadvantage.",lat:61.50,lng:28.76,region:"eastern",tags:["battle"],escalation:5.8,phase:"Winter War"},
+  {date:"1939-12-13",title:"Battle of the River Plate",desc:"British cruisers engage German pocket battleship Admiral Graf Spee off Uruguay. First major naval engagement of the war.",lat:-34.90,lng:-56.18,region:"atlantic",tags:["naval"],escalation:5.2,phase:"Atlantic Engagements"},
+
+  // 1940
+  {date:"1940-04-09",title:"Germany Invades Denmark & Norway",desc:"Operation Weserübung begins. Denmark falls in 6 hours. Norwegian campaign begins with airborne and naval assaults on key ports.",lat:59.91,lng:10.75,region:"europe",tags:["battle","breaking"],escalation:6.2,phase:"Scandinavian Campaign"},
+  {date:"1940-05-10",title:"Fall of France Begins — Blitzkrieg West",desc:"Germany launches Fall Gelb. Panzer divisions strike through Ardennes, bypassing Maginot Line. Belgium, Netherlands, Luxembourg invaded simultaneously.",lat:49.82,lng:5.47,region:"europe",tags:["battle","breaking"],escalation:7.5,phase:"Fall of France"},
+  {date:"1940-05-26",title:"Dunkirk Evacuation Begins",desc:"Operation Dynamo launches. 338,000 Allied troops to be evacuated from Dunkirk beaches over 9 days. Civilian vessels mobilized across the Channel.",lat:51.03,lng:2.37,region:"europe",tags:["naval","battle"],escalation:7.8,phase:"Dunkirk"},
+  {date:"1940-06-10",title:"Italy Declares War on France & Britain",desc:"Mussolini enters the war. Italian forces attack southern France. Mediterranean theater opens. Roosevelt: 'The hand that held the dagger has struck.'",lat:41.90,lng:12.49,region:"europe",tags:["diplomacy","breaking"],escalation:7.6,phase:"Italy Enters War"},
+  {date:"1940-06-22",title:"France Signs Armistice",desc:"France surrenders at Compiègne. Hitler insists on same railway car as 1918 armistice. Vichy France established in the south.",lat:49.43,lng:2.91,region:"europe",tags:["diplomacy"],escalation:7.0,phase:"Fall of France"},
+  {date:"1940-07-10",title:"Battle of Britain Begins",desc:"Luftwaffe launches Adlerangriff. Massive air campaign targets RAF airfields, radar stations, and aircraft factories. Fighter Command scrambles.",lat:51.15,lng:0.18,region:"europe",tags:["air","battle"],escalation:7.5,phase:"Battle of Britain"},
+  {date:"1940-09-07",title:"The Blitz — London Bombing Begins",desc:"Luftwaffe switches to terror bombing of London. 348 bombers strike the East End. 430 civilians killed on first night. Blitz will last 57 nights.",lat:51.51,lng:-0.07,region:"europe",tags:["air","breaking"],escalation:7.8,phase:"The Blitz"},
+  {date:"1940-09-13",title:"Italy Invades Egypt",desc:"Italian 10th Army crosses from Libya into Egypt. 250,000 Italian troops advance 60 miles then halt at Sidi Barrani. North African campaign opens.",lat:31.60,lng:25.50,region:"africa",tags:["battle"],escalation:6.5,phase:"North Africa Campaign"},
+  {date:"1940-11-11",title:"Taranto — Fleet Air Arm Strikes",desc:"British carrier aircraft attack Italian fleet at Taranto. Three battleships crippled. Mediterranean balance of power shifts dramatically.",lat:40.47,lng:17.23,region:"atlantic",tags:["naval","air"],escalation:6.8,phase:"Mediterranean Naval War"},
+
+  // 1941
+  {date:"1941-02-12",title:"Rommel Arrives in North Africa",desc:"Erwin Rommel and the Afrika Korps arrive in Tripoli. The 'Desert Fox' will transform the North African campaign with aggressive mobile warfare.",lat:32.89,lng:13.18,region:"africa",tags:["battle"],escalation:6.5,phase:"Afrika Korps"},
+  {date:"1941-03-11",title:"Lend-Lease Act Signed",desc:"Roosevelt signs Lend-Lease Act. US becomes 'Arsenal of Democracy,' supplying Britain and allies with materiel while remaining officially neutral.",lat:38.89,lng:-77.04,region:"atlantic",tags:["diplomacy","home"],escalation:6.0,phase:"Arsenal of Democracy"},
+  {date:"1941-05-24",title:"Bismarck Sinks HMS Hood",desc:"German battleship Bismarck destroys HMS Hood in Denmark Strait. Only 3 of 1,418 crew survive. Royal Navy launches massive hunt for Bismarck.",lat:63.33,lng:-31.83,region:"atlantic",tags:["naval","breaking"],escalation:6.8,phase:"Hunt for the Bismarck"},
+  {date:"1941-05-27",title:"Bismarck Sunk",desc:"After 3-day chase, Royal Navy corners and sinks Bismarck 400 miles west of Brest. 2,100 German sailors lost. Atlantic surface threat neutralized.",lat:48.17,lng:-16.12,region:"atlantic",tags:["naval"],escalation:6.5,phase:"Hunt for the Bismarck"},
+  {date:"1941-06-22",title:"Operation Barbarossa — USSR Invaded",desc:"3.8 million Axis troops attack Soviet Union on 1,800-mile front. Largest military operation in history. Stalin initially refuses to believe reports.",lat:53.90,lng:27.57,region:"eastern",tags:["battle","breaking"],escalation:9.0,phase:"Operation Barbarossa"},
+  {date:"1941-08-14",title:"Atlantic Charter Signed",desc:"Roosevelt and Churchill meet secretly aboard warships off Newfoundland. Atlantic Charter outlines post-war vision and Allied war aims.",lat:47.55,lng:-52.70,region:"atlantic",tags:["diplomacy"],escalation:7.0,phase:"Atlantic Charter"},
+  {date:"1941-09-08",title:"Siege of Leningrad Begins",desc:"German and Finnish forces complete encirclement of Leningrad. 872-day siege begins. 2.5 million civilians trapped. Starvation rations imposed.",lat:59.93,lng:30.32,region:"eastern",tags:["battle"],escalation:8.5,phase:"Siege of Leningrad"},
+  {date:"1941-10-02",title:"Operation Typhoon — Drive on Moscow",desc:"Wehrmacht launches final push toward Moscow with 1.9 million troops. Mud season and Soviet resistance slow the advance. Winter approaching.",lat:55.75,lng:37.62,region:"eastern",tags:["battle","breaking"],escalation:9.2,phase:"Battle of Moscow"},
+  {date:"1941-12-05",title:"Soviet Counteroffensive at Moscow",desc:"Zhukov launches massive counterattack with fresh Siberian divisions. Germans pushed back 100-250km from Moscow. First major Wehrmacht defeat.",lat:55.75,lng:37.62,region:"eastern",tags:["battle","breaking"],escalation:8.8,phase:"Battle of Moscow"},
+  {date:"1941-12-07",title:"Japan Attacks Pearl Harbor",desc:"353 Japanese aircraft strike US Pacific Fleet at Pearl Harbor. 2,403 Americans killed. 4 battleships sunk. 'A date which will live in infamy.'",lat:21.36,lng:-157.95,region:"pacific",tags:["battle","naval","air","breaking"],escalation:9.5,phase:"Pearl Harbor"},
+  {date:"1941-12-08",title:"United States Declares War on Japan",desc:"Congress declares war with only one dissenting vote. Japan simultaneously attacks Philippines, Malaya, Hong Kong, Guam, Wake Island.",lat:38.89,lng:-77.04,region:"pacific",tags:["diplomacy","breaking"],escalation:9.8,phase:"US Enters War"},
+  {date:"1941-12-11",title:"Germany & Italy Declare War on US",desc:"Hitler declares war on the United States. The war is now truly global. American industrial might will begin mobilizing for total war.",lat:52.52,lng:13.40,region:"europe",tags:["diplomacy","breaking"],escalation:10.0,phase:"Global War"},
+
+  // 1942
+  {date:"1942-01-20",title:"Wannsee Conference",desc:"Senior Nazi officials meet in Berlin suburb to coordinate the 'Final Solution.' Systematic genocide of European Jews formally organized.",lat:52.43,lng:13.17,region:"europe",tags:["intel"],escalation:9.5,phase:"The Holocaust"},
+  {date:"1942-02-15",title:"Fall of Singapore",desc:"80,000 British and Commonwealth troops surrender to 36,000 Japanese. Churchill calls it the 'worst disaster in British military history.'",lat:1.35,lng:103.82,region:"pacific",tags:["battle","breaking"],escalation:9.5,phase:"Japanese Expansion"},
+  {date:"1942-04-18",title:"Doolittle Raid on Tokyo",desc:"16 B-25 bombers launched from USS Hornet strike Tokyo. Minimal damage but massive psychological impact. Japan accelerates Midway plans.",lat:35.68,lng:139.69,region:"pacific",tags:["air","breaking"],escalation:9.0,phase:"Doolittle Raid"},
+  {date:"1942-06-04",title:"Battle of Midway",desc:"US Navy ambushes Japanese fleet. 4 Japanese carriers sunk (Akagi, Kaga, Soryu, Hiryu) vs 1 US carrier (Yorktown). Turning point in the Pacific.",lat:28.21,lng:-177.37,region:"pacific",tags:["naval","air","battle","breaking"],escalation:9.0,phase:"Battle of Midway"},
+  {date:"1942-08-07",title:"Marines Land on Guadalcanal",desc:"1st Marine Division assaults Guadalcanal, Solomon Islands. Beginning of the Allied offensive in the Pacific. Fierce jungle combat ahead.",lat:-9.43,lng:160.04,region:"pacific",tags:["battle"],escalation:8.5,phase:"Guadalcanal Campaign"},
+  {date:"1942-08-23",title:"Battle of Stalingrad Begins",desc:"German 6th Army enters Stalingrad. Savage house-to-house fighting erupts. The Volga city becomes a death trap. Average soldier survival: 24 hours.",lat:48.71,lng:44.51,region:"eastern",tags:["battle","breaking"],escalation:9.8,phase:"Battle of Stalingrad"},
+  {date:"1942-10-23",title:"Second Battle of El Alamein",desc:"Montgomery's 8th Army attacks Rommel's Afrika Korps. After 12 days, Axis forces retreat. Churchill: 'This is not the end, but the end of the beginning.'",lat:30.83,lng:28.95,region:"africa",tags:["battle","breaking"],escalation:8.5,phase:"El Alamein"},
+  {date:"1942-11-08",title:"Operation Torch — Allied Invasion of North Africa",desc:"Anglo-American forces land in Morocco and Algeria. Eisenhower commands first major US ground operation. Vichy French resistance quickly crumbles.",lat:36.76,lng:3.06,region:"africa",tags:["battle","naval"],escalation:8.0,phase:"Operation Torch"},
+  {date:"1942-11-19",title:"Soviet Counterattack at Stalingrad",desc:"Operation Uranus: 1 million Soviet troops encircle German 6th Army. 300,000 Germans trapped in Stalingrad pocket. Paulus refuses breakout.",lat:48.71,lng:44.51,region:"eastern",tags:["battle","breaking"],escalation:9.5,phase:"Stalingrad Encirclement"},
+
+  // 1943
+  {date:"1943-02-02",title:"German Surrender at Stalingrad",desc:"Field Marshal Paulus surrenders. 91,000 Germans taken prisoner. Only 6,000 will return home. Greatest German defeat. Eastern front momentum shifts.",lat:48.71,lng:44.51,region:"eastern",tags:["battle","breaking"],escalation:8.5,phase:"Stalingrad Falls"},
+  {date:"1943-05-13",title:"Axis Surrender in North Africa",desc:"250,000 Axis troops surrender in Tunisia. North African campaign ends. Mediterranean now open for Allied invasion of southern Europe.",lat:36.82,lng:10.17,region:"africa",tags:["battle","diplomacy"],escalation:7.5,phase:"Africa Campaign Ends"},
+  {date:"1943-05-24",title:"Battle of the Atlantic Turns",desc:"Dönitz withdraws U-boats from North Atlantic after 'Black May' — 43 U-boats sunk. Allied convoy system and codebreaking prevail.",lat:52.00,lng:-30.00,region:"atlantic",tags:["naval","intel"],escalation:7.0,phase:"Atlantic Victory"},
+  {date:"1943-07-05",title:"Battle of Kursk",desc:"Largest tank battle in history. 6,000 tanks clash on the Eastern Front. Soviet defenses absorb German offensive, then counterattack devastatingly.",lat:51.73,lng:36.19,region:"eastern",tags:["battle","breaking"],escalation:9.0,phase:"Battle of Kursk"},
+  {date:"1943-07-10",title:"Allied Invasion of Sicily",desc:"Operation Husky: 160,000 Allied troops land on Sicily. Largest amphibious operation to date. Patton and Montgomery race for Messina.",lat:37.50,lng:14.00,region:"europe",tags:["battle","naval"],escalation:8.0,phase:"Invasion of Sicily"},
+  {date:"1943-07-25",title:"Mussolini Overthrown",desc:"Italian Grand Council votes to remove Mussolini. King Victor Emmanuel has him arrested. Italy begins secret armistice negotiations.",lat:41.90,lng:12.49,region:"europe",tags:["diplomacy","breaking"],escalation:7.5,phase:"Fall of Mussolini"},
+  {date:"1943-09-03",title:"Italy Surrenders — Allies Invade Mainland",desc:"Italy signs armistice. 8th Army crosses Strait of Messina. Germans reinforce Italian peninsula. Long slog up the boot begins.",lat:38.10,lng:15.64,region:"europe",tags:["battle","diplomacy"],escalation:8.0,phase:"Italian Campaign"},
+  {date:"1943-11-28",title:"Tehran Conference",desc:"First meeting of 'Big Three' — Roosevelt, Churchill, Stalin. Agreement to open second front in France. Operation Overlord target: May 1944.",lat:35.69,lng:51.39,region:"europe",tags:["diplomacy"],escalation:7.5,phase:"Tehran Conference"},
+
+  // 1944
+  {date:"1944-01-22",title:"Anzio Landing",desc:"Allied forces land at Anzio behind German lines in Italy. Initial surprise squandered. Beachhead contained. Four months of brutal fighting ahead.",lat:41.45,lng:12.62,region:"europe",tags:["battle","naval"],escalation:8.0,phase:"Anzio"},
+  {date:"1944-01-27",title:"Siege of Leningrad Lifted",desc:"After 872 days, Soviet forces finally break the siege. Estimated 1.5 million civilians dead — mostly from starvation. Worst siege in history.",lat:59.93,lng:30.32,region:"eastern",tags:["battle","breaking"],escalation:8.0,phase:"Leningrad Liberated"},
+  {date:"1944-06-06",title:"D-Day — Normandy Invasion",desc:"Operation Overlord: 156,000 Allied troops storm 5 beaches across Normandy. Largest amphibious assault in history. 'The Great Crusade' begins.",lat:49.34,lng:-0.86,region:"europe",tags:["battle","naval","air","breaking"],escalation:9.5,phase:"D-Day"},
+  {date:"1944-06-15",title:"B-29 Strategic Bombing of Japan Begins",desc:"XX Bomber Command launches first B-29 raid on Japanese home islands from China. Strategic air campaign against Japan's industrial base escalates.",lat:33.59,lng:130.40,region:"pacific",tags:["air"],escalation:8.5,phase:"Strategic Bombing"},
+  {date:"1944-06-19",title:"Battle of the Philippine Sea",desc:"'Great Marianas Turkey Shoot.' US Navy destroys 3 Japanese carriers and 600+ aircraft. Japanese naval aviation effectively finished.",lat:15.00,lng:140.00,region:"pacific",tags:["naval","air","battle"],escalation:8.5,phase:"Marianas Campaign"},
+  {date:"1944-06-22",title:"Operation Bagration — Soviet Summer Offensive",desc:"Massive Soviet assault destroys German Army Group Centre. 28 of 34 German divisions annihilated. 300,000 German casualties in 5 weeks.",lat:53.90,lng:27.57,region:"eastern",tags:["battle","breaking"],escalation:9.0,phase:"Operation Bagration"},
+  {date:"1944-07-20",title:"Assassination Attempt on Hitler",desc:"Colonel Stauffenberg's bomb detonates at Wolf's Lair. Hitler survives with minor injuries. Brutal purge of German military conspiracy follows.",lat:54.08,lng:21.50,region:"europe",tags:["intel","breaking"],escalation:8.5,phase:"July 20 Plot"},
+  {date:"1944-08-25",title:"Liberation of Paris",desc:"French 2nd Armored Division enters Paris. De Gaulle leads triumphant march down Champs-Élysées. German garrison surrenders after 4 years of occupation.",lat:48.86,lng:2.35,region:"europe",tags:["battle","breaking"],escalation:8.0,phase:"Liberation of Paris"},
+  {date:"1944-10-23",title:"Battle of Leyte Gulf",desc:"Largest naval battle in history. US Navy destroys remnants of Japanese fleet across 4 engagements. Japan resorts to kamikaze tactics.",lat:10.41,lng:125.01,region:"pacific",tags:["naval","battle","breaking"],escalation:9.0,phase:"Battle of Leyte Gulf"},
+  {date:"1944-12-16",title:"Battle of the Bulge",desc:"Hitler's last major offensive. 250,000 German troops strike through Ardennes. Surprise attack creates 50-mile bulge in Allied lines. Bastogne besieged.",lat:50.00,lng:5.72,region:"europe",tags:["battle","breaking"],escalation:9.2,phase:"Battle of the Bulge"},
+
+  // 1945
+  {date:"1945-01-27",title:"Auschwitz Liberated",desc:"Soviet troops liberate Auschwitz-Birkenau. 7,000 surviving prisoners found. Full horror of the Holocaust begins to emerge. Over 1.1 million murdered here.",lat:50.04,lng:19.18,region:"eastern",tags:["battle","breaking"],escalation:8.0,phase:"Holocaust Revealed"},
+  {date:"1945-02-04",title:"Yalta Conference",desc:"Big Three meet in Crimea. Post-war Europe carved up. Stalin secures Eastern European sphere. Seeds of Cold War planted.",lat:44.49,lng:34.16,region:"eastern",tags:["diplomacy"],escalation:7.5,phase:"Yalta Conference"},
+  {date:"1945-02-19",title:"Battle of Iwo Jima",desc:"Marines assault Iwo Jima. 70,000 Marines vs 22,000 Japanese defenders in tunnel networks. Iconic flag raising on Mount Suribachi February 23.",lat:24.78,lng:141.32,region:"pacific",tags:["battle","breaking"],escalation:9.0,phase:"Iwo Jima"},
+  {date:"1945-03-09",title:"Firebombing of Tokyo",desc:"334 B-29s drop incendiaries on Tokyo. Firestorm kills ~100,000 civilians in one night. Most destructive air raid in history.",lat:35.68,lng:139.69,region:"pacific",tags:["air","breaking"],escalation:9.5,phase:"Strategic Bombing"},
+  {date:"1945-04-01",title:"Battle of Okinawa",desc:"Operation Iceberg begins. 182,000 US troops assault Okinawa. Fierce resistance, mass kamikaze attacks. 82-day battle will cost 200,000+ lives.",lat:26.33,lng:127.80,region:"pacific",tags:["battle","naval","breaking"],escalation:9.5,phase:"Battle of Okinawa"},
+  {date:"1945-04-12",title:"President Roosevelt Dies",desc:"FDR dies of cerebral hemorrhage at Warm Springs. Harry Truman becomes president. 'I felt like the moon, the stars, and all the planets had fallen on me.'",lat:32.89,lng:-84.68,region:"europe",tags:["diplomacy","home","breaking"],escalation:8.5,phase:"Roosevelt Dies"},
+  {date:"1945-04-25",title:"East Meets West — Elbe River",desc:"US 69th Infantry Division meets Soviet forces at Torgau on the Elbe. Germany cut in two. End approaching.",lat:51.56,lng:13.00,region:"eastern",tags:["battle","diplomacy"],escalation:8.0,phase:"Link-up at Elbe"},
+  {date:"1945-04-30",title:"Hitler Dies in Berlin Bunker",desc:"Adolf Hitler commits suicide in the Führerbunker as Soviet forces close to within blocks. Eva Braun dies alongside him. Goebbels follows.",lat:52.51,lng:13.38,region:"europe",tags:["breaking","intel"],escalation:7.5,phase:"Fall of Berlin"},
+  {date:"1945-05-08",title:"V-E Day — Victory in Europe",desc:"Germany surrenders unconditionally. The war in Europe is over after 5 years, 8 months. Celebrations erupt worldwide. 40 million dead in European theater.",lat:48.78,lng:2.50,region:"europe",tags:["diplomacy","breaking"],escalation:5.0,phase:"Victory in Europe"},
+  {date:"1945-08-06",title:"Atomic Bomb Dropped on Hiroshima",desc:"B-29 Enola Gay drops 'Little Boy' uranium bomb. 80,000 killed instantly. Total deaths reach 140,000 by year's end. The atomic age begins.",lat:34.39,lng:132.45,region:"pacific",tags:["air","breaking"],escalation:10.0,phase:"Atomic Bombs"},
+  {date:"1945-08-09",title:"Nagasaki Bombed — USSR Declares War on Japan",desc:"'Fat Man' plutonium bomb destroys Nagasaki. 40,000 killed instantly. Same day, Soviet Union invades Manchuria with 1.5 million troops.",lat:32.77,lng:129.87,region:"pacific",tags:["air","battle","breaking"],escalation:10.0,phase:"Atomic Bombs"},
+  {date:"1945-09-02",title:"Japan Surrenders — WW2 Ends",desc:"Formal surrender ceremony aboard USS Missouri in Tokyo Bay. MacArthur presides. World War II ends. 70-85 million dead. The world is forever changed.",lat:35.45,lng:139.68,region:"pacific",tags:["diplomacy","breaking"],escalation:2.0,phase:"Victory over Japan"},
+];
+
+const KEY_FIGURES = [
+  {name:"Winston Churchill",role:"British PM",side:"allies"},
+  {name:"Franklin Roosevelt",role:"US President",side:"allies"},
+  {name:"Joseph Stalin",role:"Soviet Premier",side:"allies"},
+  {name:"Charles de Gaulle",role:"Free France",side:"allies"},
+  {name:"Dwight Eisenhower",role:"Supreme Cmdr",side:"allies"},
+  {name:"Bernard Montgomery",role:"8th Army Cmdr",side:"allies"},
+  {name:"Adolf Hitler",role:"German Führer",side:"axis"},
+  {name:"Hideki Tojo",role:"Japan PM",side:"axis"},
+  {name:"Erwin Rommel",role:"Afrika Korps",side:"axis"},
+  {name:"Benito Mussolini",role:"Italian Duce",side:"axis"},
+];
+
+const TERRITORY_DATA = {
+  "1939-09-01":[
+    {name:"Western Europe",allies:60,axis:25},
+    {name:"Eastern Europe",allies:20,axis:30},
+    {name:"North Africa",allies:45,axis:15},
+    {name:"Pacific / Asia",allies:30,axis:35},
+  ],
+  "1941-06-22":[
+    {name:"Western Europe",allies:15,axis:75},
+    {name:"Eastern Europe",allies:35,axis:50},
+    {name:"North Africa",allies:40,axis:35},
+    {name:"Pacific / Asia",allies:30,axis:35},
+  ],
+  "1941-12-07":[
+    {name:"Western Europe",allies:10,axis:80},
+    {name:"Eastern Europe",allies:30,axis:55},
+    {name:"North Africa",allies:35,axis:40},
+    {name:"Pacific / Asia",allies:25,axis:55},
+  ],
+  "1942-11-19":[
+    {name:"Western Europe",allies:10,axis:80},
+    {name:"Eastern Europe",allies:25,axis:60},
+    {name:"North Africa",allies:50,axis:40},
+    {name:"Pacific / Asia",allies:25,axis:60},
+  ],
+  "1943-07-10":[
+    {name:"Western Europe",allies:12,axis:78},
+    {name:"Eastern Europe",allies:40,axis:45},
+    {name:"North Africa",allies:85,axis:5},
+    {name:"Pacific / Asia",allies:35,axis:50},
+  ],
+  "1944-06-06":[
+    {name:"Western Europe",allies:20,axis:65},
+    {name:"Eastern Europe",allies:55,axis:35},
+    {name:"North Africa",allies:95,axis:0},
+    {name:"Pacific / Asia",allies:45,axis:40},
+  ],
+  "1945-01-27":[
+    {name:"Western Europe",allies:55,axis:35},
+    {name:"Eastern Europe",allies:70,axis:20},
+    {name:"North Africa",allies:98,axis:0},
+    {name:"Pacific / Asia",allies:55,axis:30},
+  ],
+  "1945-05-08":[
+    {name:"Western Europe",allies:95,axis:0},
+    {name:"Eastern Europe",allies:90,axis:0},
+    {name:"North Africa",allies:100,axis:0},
+    {name:"Pacific / Asia",allies:65,axis:25},
+  ],
+  "1945-09-02":[
+    {name:"Western Europe",allies:100,axis:0},
+    {name:"Eastern Europe",allies:100,axis:0},
+    {name:"North Africa",allies:100,axis:0},
+    {name:"Pacific / Asia",allies:95,axis:0},
+  ],
+};
+
+const CASUALTY_DATA = {
+  "1939-09-01":{military:"70K",civilian:"100K",displaced:"2M",nations:10},
+  "1940-06-22":{military:"900K",civilian:"500K",displaced:"8M",nations:16},
+  "1941-12-07":{military:"4M",civilian:"3M",displaced:"20M",nations:30},
+  "1942-11-19":{military:"10M",civilian:"8M",displaced:"35M",nations:35},
+  "1943-07-10":{military:"16M",civilian:"15M",displaced:"45M",nations:38},
+  "1944-06-06":{military:"22M",civilian:"25M",displaced:"55M",nations:40},
+  "1945-05-08":{military:"25M",civilian:"40M",displaced:"60M",nations:46},
+  "1945-09-02":{military:"25M",civilian:"50M",displaced:"60M",nations:61},
+};
+
+const PREDICTIONS = [
+  {date:"1939-09-01",title:"Polish Defense Assessment",desc:"Polish forces unlikely to hold more than 4-6 weeks against combined Wehrmacht and Soviet pressure. Western Allies cannot intervene in time.",confidence:"high",outcome:"correct"},
+  {date:"1940-05-10",title:"Maginot Line Assessment",desc:"German forces may attempt flanking through Belgium. Ardennes considered impassable for armor by French intelligence.",confidence:"med",outcome:"incorrect"},
+  {date:"1941-06-22",title:"Soviet Collapse Timeline",desc:"German intelligence estimates USSR will collapse within 6-10 weeks. Wehrmacht expected to reach Moscow before winter.",confidence:"med",outcome:"incorrect"},
+  {date:"1942-06-04",title:"Japanese Naval Superiority",desc:"Japanese Combined Fleet retains significant carrier advantage. US forces expected to remain defensive in central Pacific.",confidence:"low",outcome:"incorrect"},
+  {date:"1942-08-23",title:"Stalingrad Capture Timeline",desc:"German 6th Army expected to secure Stalingrad within 10 days. Soviet resistance assessed as crumbling.",confidence:"med",outcome:"incorrect"},
+  {date:"1943-07-05",title:"Kursk Offensive Assessment",desc:"German armored reserves sufficient for breakthrough at Kursk salient. Soviet defensive preparations may be underestimated.",confidence:"low",outcome:"incorrect"},
+  {date:"1944-06-06",title:"Overlord Success Probability",desc:"Allied intelligence rates D-Day success at 60-70%. Weather and beach defenses present significant risks. Deception operations critical.",confidence:"med",outcome:"correct"},
+  {date:"1945-02-19",title:"Iwo Jima Duration",desc:"Marines estimate 5-day operation to secure Iwo Jima. Underground Japanese fortifications may extend timeline significantly.",confidence:"low",outcome:"incorrect"},
+  {date:"1945-08-06",title:"Japanese Surrender Assessment",desc:"Atomic weapons may compel Japanese surrender without full invasion. Peace faction in Japanese cabinet gaining influence.",confidence:"high",outcome:"correct"},
+];
+
+// ═══════════════════════════════════════
+//  APPLICATION STATE
+// ═══════════════════════════════════════
+
+let state = {
+  currentIndex: 0,
+  playing: true,
+  speed: 1,
+  activeRegion: 'all',
+  markers: [],
+  map: null,
+  timer: null,
+};
+
+// ═══════════════════════════════════════
+//  MAP INITIALIZATION
+// ═══════════════════════════════════════
+
+function initMap() {
+  state.map = L.map('map', {
+    center: [35, 20],
+    zoom: 3,
+    minZoom: 2,
+    maxZoom: 8,
+    zoomControl: true,
+    attributionControl: false,
+  });
+
+  L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', {
+  }).addTo(state.map);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    opacity: 0.5,
+  }).addTo(state.map);
+}
+
+function getMarkerColor(tags) {
+  if (tags.includes('battle')) return '#c0392b';
+  if (tags.includes('naval')) return '#2d8a7e';
+  if (tags.includes('air')) return '#7b5ea7';
+  if (tags.includes('diplomacy')) return '#3a7bd5';
+  if (tags.includes('intel')) return '#d4a844';
+  if (tags.includes('home')) return '#4a7a3d';
+  return '#d4a844';
+}
+
+function addMapMarker(event, animate) {
+  const color = getMarkerColor(event.tags);
+  const size = event.tags.includes('breaking') ? 14 : 10;
+
+  const icon = L.divIcon({
+    className: 'custom-marker',
+    html: `<div class="map-marker-pulse" style="width:${size}px;height:${size}px;background:${color};color:${color};border-radius:50%;box-shadow:0 0 8px ${color}88;${animate ? 'animation:marker-ping 2s ease-out 3' : ''}"></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2],
+  });
+
+  const marker = L.marker([event.lat, event.lng], { icon }).addTo(state.map);
+  marker.bindPopup(`
+    <div class="popup-title">${event.title}</div>
+    <div class="popup-date">${formatDate(event.date)}</div>
+    <div class="popup-desc">${event.desc}</div>
+  `, { maxWidth: 280 });
+
+  state.markers.push(marker);
+  return marker;
+}
+
+function clearMarkers() {
+  state.markers.forEach(m => state.map.removeLayer(m));
+  state.markers = [];
+}
+
+// ═══════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+function formatClock(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} 06:00`;
+}
+
+function renderEventFeed(upToIndex) {
+  const feed = document.getElementById('eventFeed');
+  const region = state.activeRegion;
+
+  let events = WW2_EVENTS.slice(0, upToIndex + 1).reverse();
+  if (region !== 'all') {
+    events = events.filter(e => e.region === region);
+  }
+
+  feed.innerHTML = events.map((e, i) => {
+    const isBreaking = i === 0 && e.tags.includes('breaking');
+    const isLatest = i === 0;
+    return `
+      <div class="event-card ${isBreaking ? 'breaking' : ''} ${isLatest && !isBreaking ? 'highlight' : ''}"
+           onclick="flyToEvent(${WW2_EVENTS.indexOf(e)})">
+        <div class="event-date">${formatDate(e.date)}</div>
+        <div class="event-title">${e.title}</div>
+        <div class="event-desc">${e.desc}</div>
+        <div class="event-tags">
+          ${isBreaking ? '<span class="tag tag-breaking">Breaking</span>' : ''}
+          ${e.tags.filter(t=>t!=='breaking').map(t => `<span class="tag tag-${t}">${t}</span>`).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('eventCount').textContent = `${events.length} reports`;
+}
+
+function flyToEvent(index) {
+  const e = WW2_EVENTS[index];
+  state.map.flyTo([e.lat, e.lng], 5, { duration: 1 });
+}
+
+function renderMapMarkers(upToIndex) {
+  clearMarkers();
+  // Show last 15 events on map for performance, all with most recent animated
+  const start = Math.max(0, upToIndex - 14);
+  for (let i = start; i <= upToIndex; i++) {
+    addMapMarker(WW2_EVENTS[i], i === upToIndex);
+  }
+}
+
+function getClosestData(dataMap, currentDate) {
+  const dates = Object.keys(dataMap).sort();
+  let closest = dates[0];
+  for (const d of dates) {
+    if (d <= currentDate) closest = d;
+  }
+  return dataMap[closest];
+}
+
+function renderTerritory(currentDate) {
+  const data = getClosestData(TERRITORY_DATA, currentDate);
+  const container = document.getElementById('territoryBars');
+  container.innerHTML = data.map(t => `
+    <div class="terr-item">
+      <div class="terr-label">
+        <span class="terr-name">${t.name}</span>
+        <span class="terr-pct">${t.allies}% / ${t.axis}%</span>
+      </div>
+      <div class="terr-bar">
+        <div class="terr-allies" style="width:${t.allies}%"></div>
+        <div class="terr-axis" style="width:${t.axis}%"></div>
+        <div class="terr-neutral"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStats(currentDate) {
+  const data = getClosestData(CASUALTY_DATA, currentDate);
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = `
+    <div class="stat-box"><div class="stat-value">${data.military}</div><div class="stat-label">Military Dead</div></div>
+    <div class="stat-box"><div class="stat-value">${data.civilian}</div><div class="stat-label">Civilian Dead</div></div>
+    <div class="stat-box"><div class="stat-value">${data.displaced}</div><div class="stat-label">Displaced</div></div>
+    <div class="stat-box"><div class="stat-value">${data.nations}</div><div class="stat-label">Nations at War</div></div>
+  `;
+}
+
+function renderFigures() {
+  const grid = document.getElementById('figuresGrid');
+  grid.innerHTML = KEY_FIGURES.map(f => `
+    <div class="figure-card ${f.side}">
+      <span class="figure-name">${f.name}</span>
+      <span class="figure-role">${f.role}</span>
+    </div>
+  `).join('');
+}
+
+function renderPredictions(currentDate) {
+  const container = document.getElementById('predictions');
+  const relevant = PREDICTIONS.filter(p => p.date <= currentDate).slice(-3).reverse();
+  container.innerHTML = relevant.map(p => {
+    const confClass = p.confidence === 'high' ? 'confidence-high' : p.confidence === 'med' ? 'confidence-med' : 'confidence-low';
+    const confLabel = p.confidence === 'high' ? 'HIGH CONF' : p.confidence === 'med' ? 'MED CONF' : 'LOW CONF';
+    const showOutcome = currentDate > p.date;
+    return `
+      <div class="prediction-card">
+        <div class="pred-header">
+          <span class="pred-title">${p.title}</span>
+          <span class="pred-confidence ${confClass}">${confLabel}</span>
+        </div>
+        <div class="pred-desc">${p.desc}</div>
+        ${showOutcome ? `<div class="pred-outcome ${p.outcome}">ASSESSMENT: ${p.outcome === 'correct' ? 'CONFIRMED ACCURATE' : 'ASSESSMENT INCORRECT'}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderEscalation(event) {
+  const val = event.escalation;
+  const el = document.getElementById('escalationValue');
+  const fill = document.getElementById('escalationFill');
+  const desc = document.getElementById('escalationDesc');
+
+  el.textContent = val.toFixed(1);
+  el.className = 'escalation-value ' + (val >= 8 ? 'high' : val >= 5 ? 'medium' : 'low');
+  fill.style.width = (val * 10) + '%';
+  fill.style.background = val >= 8 ? 'var(--red)' : val >= 5 ? 'var(--amber)' : 'var(--green-mil)';
+  desc.textContent = event.phase;
+}
+
+function renderTimeline(index) {
+  const event = WW2_EVENTS[index];
+  const total = WW2_EVENTS.length - 1;
+  const pct = (index / total) * 100;
+
+  document.getElementById('timelineDate').textContent = formatDate(event.date);
+  document.getElementById('timelineLabel').textContent = event.phase;
+  document.getElementById('timelineProgress').style.width = pct + '%';
+  document.getElementById('headerClock').textContent = formatClock(event.date);
+}
+
+// ═══════════════════════════════════════
+//  UPDATE LOOP
+// ═══════════════════════════════════════
+
+function updateView(index) {
+  const event = WW2_EVENTS[index];
+  renderTimeline(index);
+  renderEventFeed(index);
+  renderMapMarkers(index);
+  renderEscalation(event);
+  renderTerritory(event.date);
+  renderStats(event.date);
+  renderPredictions(event.date);
+
+  // Pan map to latest event smoothly
+  if (state.playing) {
+    state.map.flyTo([event.lat, event.lng], getZoomForRegion(event.region), { duration: 1.2 });
+  }
+}
+
+function getZoomForRegion(region) {
+  const map = { europe: 4, eastern: 4, pacific: 3, africa: 4, atlantic: 3 };
+  return map[region] || 3;
+}
+
+function advance() {
+  if (state.currentIndex < WW2_EVENTS.length - 1) {
+    state.currentIndex++;
+    updateView(state.currentIndex);
+  } else {
+    togglePlay();
+  }
+}
+
+function togglePlay() {
+  state.playing = !state.playing;
+  const btn = document.getElementById('btnPlay');
+  btn.textContent = state.playing ? '❚❚' : '▶';
+  btn.classList.toggle('active', state.playing);
+
+  if (state.playing) {
+    startTimer();
+  } else {
+    clearInterval(state.timer);
+  }
+}
+
+function startTimer() {
+  clearInterval(state.timer);
+  const interval = Math.max(400, 3000 / state.speed);
+  state.timer = setInterval(advance, interval);
+}
+
+function setSpeed(speed) {
+  state.speed = speed;
+  document.querySelectorAll('.tl-speed').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.speed) === speed);
+  });
+  if (state.playing) startTimer();
+}
+
+// ═══════════════════════════════════════
+//  EVENT HANDLERS
+// ═══════════════════════════════════════
+
+function init() {
+  initMap();
+  renderFigures();
+
+  // Region tab filtering
+  document.getElementById('regionTabs').addEventListener('click', e => {
+    if (!e.target.classList.contains('region-tab')) return;
+    document.querySelectorAll('.region-tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    state.activeRegion = e.target.dataset.region;
+    renderEventFeed(state.currentIndex);
+  });
+
+  // Timeline controls
+  document.getElementById('btnPlay').addEventListener('click', togglePlay);
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    if (state.currentIndex > 0) {
+      state.currentIndex--;
+      updateView(state.currentIndex);
+    }
+  });
+  document.getElementById('btnNext').addEventListener('click', () => {
+    if (state.currentIndex < WW2_EVENTS.length - 1) {
+      state.currentIndex++;
+      updateView(state.currentIndex);
+    }
+  });
+
+  // Speed buttons
+  document.querySelectorAll('.tl-speed').forEach(btn => {
+    btn.addEventListener('click', () => setSpeed(parseInt(btn.dataset.speed)));
+  });
+
+  // Force map to recalculate size in flex layout
+  setTimeout(() => state.map.invalidateSize(), 100);
+  window.addEventListener('resize', () => state.map.invalidateSize());
+
+  // Initial render
+  updateView(0);
+
+  // Start auto-play after brief delay
+  setTimeout(() => {
+    state.map.invalidateSize();
+    startTimer();
+    document.getElementById('btnPlay').textContent = '❚❚';
+  }, 1500);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
